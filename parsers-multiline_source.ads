@@ -3,7 +3,7 @@
 --     Parsers.Multiline_Source                    Luebeck            --
 --  Interface                                      Winter, 2004       --
 --                                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -41,7 +41,7 @@ package Parsers.Multiline_Source is
 --
    type Position is record
       Line   : Line_Number;
-      Column : Integer;
+      Column : Natural;
    end record;
    function "<"  (Left, Right : Position) return Boolean;
    function "<=" (Left, Right : Position) return Boolean;
@@ -58,7 +58,7 @@ package Parsers.Multiline_Source is
    function ">" (Left, Right : Location)      return Boolean;
    function Contains (Left, Right : Location) return Boolean;
 
-   Empty : constant Location;
+   Empty_Location : constant Location;
 
    type String_Ptr is access all String;
 --
@@ -261,7 +261,7 @@ private
    pragma Inline (Link);
    pragma Inline (Reset_Pointer);
 
-   Empty : constant Location := ((2, 0), (1, 0));
+   Empty_Location : constant Location := ((2, 0), (1, 0));
 
    procedure Free is
       new Ada.Unchecked_Deallocation (String, String_Ptr);

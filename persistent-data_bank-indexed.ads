@@ -3,7 +3,7 @@
 --     Persistent.Data_Bank.Indexed                Luebeck            --
 --  Interface                                      Autumn, 2004       --
 --                                                                    --
---                                Last revision :  10:05 22 Nov 2014  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -72,7 +72,7 @@ package Persistent.Data_Bank.Indexed is
 --    ID             - The object key (output)
 --  [ Name ]         - The name the object will have in the storage
 --    Class          - The object class
---    Data           - The object data
+--  [ Data ]         - The object data in a string or object
 --    Parameters     - Additional parameters
 --    Direct_Links   - The set of objects the catalogued one depends on
 --    Backward_Links - The set of backward links
@@ -105,8 +105,28 @@ package Persistent.Data_Bank.Indexed is
              (  Storage        : in out Indexed_Storage_Object;
                 Object         : Deposit_Handle;
                 ID             : out Key;
+                Name           : String;
+                Class          : String;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set;
+                Parent         : Deposit_Handle := Root_Directory
+            );
+   procedure Create
+             (  Storage        : in out Indexed_Storage_Object;
+                Object         : Deposit_Handle;
+                ID             : out Key;
                 Class          : String;
                 Data           : String;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set
+            );
+   procedure Create
+             (  Storage        : in out Indexed_Storage_Object;
+                Object         : Deposit_Handle;
+                ID             : out Key;
+                Class          : String;
                 Parameters     : String;
                 Direct_Links   : Deposit_Set;
                 Backward_Links : Deposit_Set
@@ -160,8 +180,8 @@ package Persistent.Data_Bank.Indexed is
 --    Storage  - The indexed storage
 --    Object   - The object which key is requested (a pointer to)
 --
--- This  function is used to get a key of the persistent object bound to
--- a  memory-mapped  one.  No  attempt  to  bind  them   is   made,   so
+-- This  function is used to get the key of a persistent object bound to
+-- the memory-mapped  one.  No  attempt  to  bind  them   is   made,  so
 -- Constraint_Error is propagated if Object is not bound or null.
 --
 -- Returns :
@@ -385,7 +405,8 @@ private
 
    type Indexed_Storage_Object is abstract new Data_Bank with record
       Index : Storage_Index.Catalogue
-                 (Indexed_Storage_Object'Unchecked_Access);
+              (  Indexed_Storage_Object'Unchecked_Access
+              );
       Lock  : aliased Mutex;
    end record;
 

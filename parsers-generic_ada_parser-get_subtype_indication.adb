@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser.                 Luebeck            --
 --        Get_Subtype_Indication                   Spring, 2026       --
 --  Implementation                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -80,23 +80,6 @@ separate (Parsers.Generic_Ada_Parser)
          end if;
       end Have_Range;
 
-      function Has_Range (Item : Tokens.Argument_Token)
-         return Boolean is
-      begin
-         if Is_Range (Item) then
-            return True;
-         elsif Item.Value.all in Expression then
-            declare
-               This : Expression renames Expression (Item.Value.all);
-            begin
-               return This.Operation = Left_Bracket and then
-                      This.Count = 2                and then
-                      Is_Range (This.Operands (1));
-            end;
-         else
-            return False;
-         end if;
-      end Has_Range;
    begin
       Reset_Pointer (Code);
       Lexers.Parse (Context, Code, Result);
@@ -296,15 +279,33 @@ separate (Parsers.Generic_Ada_Parser)
                         "A range is expected at " &
                         Image (Integer_Range.Location)
                      );
-                  elsif Expression (Integer_Range.Value.all).Operation /=
-                        Ellipsis then
-                     Raise_Exception
-                     (  Parsers.Syntax_Error'Identity,
-                        "'..' is expected at " &
-                        Image
-                        (  Expression (Integer_Range.Value.all).Location
-                     )  );
                   end if;
+                  declare
+                     Value : Expression renames
+                             Expression (Integer_Range.Value.all);
+                  begin
+                     case Value.Operation is
+                        when Ellipsis =>
+                           null;
+                        when Attribute =>
+                           if Value.Count /= 2 or else
+                              not Has_Range (Value.Operands (2))
+                           then
+                              Raise_Exception
+                              (  Parsers.Syntax_Error'Identity,
+                                 "A range attribute is expected at " &
+                                 Image (Integer_Range.Location)
+                              );
+                           end if;
+                        when others =>
+                           Raise_Exception
+                           (  Parsers.Syntax_Error'Identity,
+                              "'..' or a range attribute is " &
+                              "expected at "                &
+                              Image (Integer_Range.Location)
+                           );
+                     end case;
+                  end;
                   Argument :=
                      (  Mode             => Subtype_Range_Mode,
                         Not_Null         => Not_Null,

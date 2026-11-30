@@ -3,7 +3,7 @@
 --     Synchronization.Linux                       Luebeck            --
 --  Implementation                                 Spring, 2018       --
 --                                                                    --
---                                Last revision :  11:33 15 Jul 2018  --
+--                                Last revision :  22:38 06 Jul 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -45,8 +45,10 @@ package body Synchronization.Linux is
          begin
             return
             (  tv_sec  => long (Seconds),
-               tv_nsec => long ((Total - Seconds) * 1_000_000_000.0)
-            );
+               tv_nsec => long
+                          (  Long_Float'Floor
+                             (  (Total - Seconds) * 1_000_000_000.0
+            )             )  );
          end;
       else
          return (0, 0);

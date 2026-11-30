@@ -3,7 +3,7 @@
 --     Persistent.Data_Bank.Indexed                Luebeck            --
 --  Implementation                                 Autumn, 2004       --
 --                                                                    --
---                                Last revision :  22:45 07 Apr 2016  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -25,7 +25,6 @@
 --  executable file might be covered by the GNU Public License.       --
 --____________________________________________________________________--
 
-with Ada.Characters.Handling;        use Ada.Characters.Handling;
 with Ada.IO_Exceptions;              use Ada.IO_Exceptions;
 with Persistent.Data_Bank.Reference; use Persistent.Data_Bank.Reference;
 with Persistent.Handle;              use Persistent.Handle;
@@ -76,7 +75,7 @@ package body Persistent.Data_Bank.Indexed is
 --    Storage    - Persistent data storage (a pointer to)
 --    Key        - The key of the object being restored
 --    Class      - The object class
---    Data       - The object description
+--    Data       - The object description as string
 --    Parameters - Additional parameters
 --    Object     - The result
 --
@@ -147,6 +146,41 @@ package body Persistent.Data_Bank.Indexed is
              (  Storage        : in out Indexed_Storage_Object;
                 Object         : Deposit_Handle;
                 ID             : out Key;
+                Name           : String;
+                Class          : String;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set;
+                Parent         : Deposit_Handle := Root_Directory
+            )   is
+      Lock : Holder (Storage.Lock'Access);
+   begin
+      if not Is_Valid (Object) then
+         raise Constraint_Error;
+      end if;
+      declare
+         Where : Key renames Get_Key (Storage.Index, Ptr (Parent));
+      begin
+         ID :=
+            Key
+            (  Store
+               (  Storage        => Storage.Index.Storage,
+                  Name           => Name,
+                  Parent         => Where,
+                  Class          => Class,
+                  Object         => Ptr (Object).all,
+                  Parameters     => Parameters,
+                  Direct_Links   => Direct_Links,
+                  Backward_Links => Backward_Links
+            )  );
+         Add (Storage.Index, Ptr (Object), ID, Name, Where);
+      end;
+   end Create;
+
+   procedure Create
+             (  Storage        : in out Indexed_Storage_Object;
+                Object         : Deposit_Handle;
+                ID             : out Key;
                 Class          : String;
                 Data           : String;
                 Parameters     : String;
@@ -164,6 +198,33 @@ package body Persistent.Data_Bank.Indexed is
             (  Storage        => Storage.Index.Storage,
                Class          => Class,
                Data           => Data,
+               Parameters     => Parameters,
+               Direct_Links   => Direct_Links,
+               Backward_Links => Backward_Links
+         )  );
+      Add (Storage.Index, Ptr (Object), ID);
+   end Create;
+
+   procedure Create
+             (  Storage        : in out Indexed_Storage_Object;
+                Object         : Deposit_Handle;
+                ID             : out Key;
+                Class          : String;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set
+            )   is
+      Lock : Holder (Storage.Lock'Access);
+   begin
+      if not Is_Valid (Object) then
+         raise Constraint_Error;
+      end if;
+      ID :=
+         Key
+         (  Store
+            (  Storage        => Storage.Index.Storage,
+               Class          => Class,
+               Object         => Ptr (Object).all,
                Parameters     => Parameters,
                Direct_Links   => Direct_Links,
                Backward_Links => Backward_Links
@@ -532,8 +593,8 @@ package body Persistent.Data_Bank.Indexed is
          declare
             Parent_Key : Key renames
                Get_New_Parent_Key (Storage.Index, Ptr (Parent));
-            Data       : Unbounded_String;
             Parameters : Unbounded_String;
+            Data       : Unbounded_String;
             Mutex      : Write_Mutex (Storage.Index.Storage);
          begin
             if (  Null_Key
@@ -557,23 +618,43 @@ package body Persistent.Data_Bank.Indexed is
                Direct_Links   => Direct_Links,
                Backward_Links => Backward_Links
             );
-            Add
-            (  List     => Storage.Index,
-               Object   => Ptr (Object),
-               Name     => Name,
-               Parent   => Parent_Key,
-               External =>
-                  Key
-                  (  Store
-                     (  Storage        => Storage.Index.Storage,
-                        Name           => Name,
-                        Class          => Get_Class (Object),
-                        Data           => To_String (Data),
-                        Parameters     => To_String (Parameters),
-                        Direct_Links   => Direct_Links,
-                        Backward_Links => Backward_Links,
-                        Parent         => Parent_Key
-            )    )  );
+            if Is_Streamed (Storage.Index.Storage.all) then
+               Add
+               (  List     => Storage.Index,
+                  Object   => Ptr (Object),
+                  Name     => Name,
+                  Parent   => Parent_Key,
+                  External =>
+                     Key
+                     (  Store
+                        (  Storage        => Storage.Index.Storage,
+                           Name           => Name,
+                           Class          => Get_Class (Object),
+                           Object         => Ptr (Object).all,
+                           Parameters     => To_String (Parameters),
+                           Direct_Links   => Direct_Links,
+                           Backward_Links => Backward_Links,
+                           Parent         => Parent_Key
+               )    )  );
+            else
+               Add
+               (  List     => Storage.Index,
+                  Object   => Ptr (Object),
+                  Name     => Name,
+                  Parent   => Parent_Key,
+                  External =>
+                     Key
+                     (  Store
+                        (  Storage        => Storage.Index.Storage,
+                           Name           => Name,
+                           Class          => Get_Class (Object),
+                           Data           => To_String (Data),
+                           Parameters     => To_String (Parameters),
+                           Direct_Links   => Direct_Links,
+                           Backward_Links => Backward_Links,
+                           Parent         => Parent_Key
+               )    )  );
+            end if;
             Commit (Mutex);
             Reset_Modified (Ptr (Object).all);
          end;
@@ -618,15 +699,27 @@ package body Persistent.Data_Bank.Indexed is
          Direct_Links   => Direct_Links,
          Backward_Links => Backward_Links
       );
-      Update
-      (  Storage        => Storage.Index.Storage.all,
-         Key            => Key,
-         Class          => Get_Class (Object),
-         Data           => To_String (Data),
-         Parameters     => To_String (Parameters),
-         Direct_Links   => Direct_Links,
-         Backward_Links => Backward_Links
-      );
+      if Is_Streamed (Storage.Index.Storage.all) then
+         Update
+         (  Storage        => Storage.Index.Storage.all,
+            Key            => Key,
+            Class          => Get_Class (Object),
+            Object         => Object,
+            Parameters     => To_String (Parameters),
+            Direct_Links   => Direct_Links,
+            Backward_Links => Backward_Links
+         );
+      else
+         Update
+         (  Storage        => Storage.Index.Storage.all,
+            Key            => Key,
+            Class          => Get_Class (Object),
+            Data           => To_String (Data),
+            Parameters     => To_String (Parameters),
+            Direct_Links   => Direct_Links,
+            Backward_Links => Backward_Links
+         );
+      end if;
    end Put;
 
    procedure Rename
@@ -808,27 +901,38 @@ package body Persistent.Data_Bank.Indexed is
                end;
          end case;
       end loop;
-      Pointer := Data'First;
-      Get (Data, Pointer);
       declare
          Result : Deposit_Ptr;
       begin
-         Create
-         (  Source  => Data,
-            Pointer => Pointer,
-            Class   => Class,
-            List    => List,
-            Object  => Result
-         );
-         Set (Object, Result);
+         if Is_Streamed (Storage.Index.Storage.all) then
+            Restore
+            (  Storage => Storage.Index.Storage.all,
+               Key     => Key,
+               Class   => Class,
+               List    => List,
+               Object  => Result
+            );
+            Set (Object, Result);
+         else
+            Pointer := Data'First;
+            Get (Data, Pointer);
+            Create
+            (  Source  => Data,
+               Pointer => Pointer,
+               Class   => Class,
+               List    => List,
+               Object  => Result
+            );
+            Set (Object, Result);
+            Get (Data, Pointer);
+            if Pointer /= Data'Last + 1 then
+               Raise_Exception
+               (  Data_Error'Identity,
+                  "Unmatched data in " & Quote (Class)
+               );
+            end if;
+         end if;
       end;
-      Get (Data, Pointer);
-      if Pointer /= Data'Last + 1 then
-         Raise_Exception
-         (  Data_Error'Identity,
-            "Unmatched data in " & Quote (Class)
-         );
-      end if;
    end Restore_Object;
 
    procedure Store_Object
@@ -836,21 +940,38 @@ package body Persistent.Data_Bank.Indexed is
                 Object  : Deposit_Ptr
              )  is
    begin
-      if not Is_In (Storage.Index, Object) then
-         declare
-            Direct_Links   : Deposit_Set;
-            Backward_Links : Deposit_Set;
-            Data           : Unbounded_String;
-            Parameters     : Unbounded_String;
-         begin
-            Store_Dependencies
-            (  Storage        => Storage,
-               Data           => Data,
-               Parameters     => Parameters,
-               Object         => Object.all,
-               Direct_Links   => Direct_Links,
-               Backward_Links => Backward_Links
-            );
+      if Is_In (Storage.Index, Object) then
+         return;
+      end if;
+      declare
+         Direct_Links   : Deposit_Set;
+         Backward_Links : Deposit_Set;
+         Data           : Unbounded_String;
+         Parameters     : Unbounded_String;
+      begin
+         Store_Dependencies
+         (  Storage        => Storage,
+            Data           => Data,
+            Parameters     => Parameters,
+            Object         => Object.all,
+            Direct_Links   => Direct_Links,
+            Backward_Links => Backward_Links
+         );
+         if Is_Streamed (Storage.Index.Storage.all) then
+            Add
+            (  List     => Storage.Index,
+               Object   => Object,
+               External =>
+                  Key
+                  (  Store
+                     (  Storage        => Storage.Index.Storage,
+                        Class          => Get_Class (Object.all),
+                        Object         => Object.all,
+                        Parameters     => To_String (Parameters),
+                        Direct_Links   => Direct_Links,
+                        Backward_Links => Backward_Links
+            )    )  );
+         else
             Add
             (  List     => Storage.Index,
                Object   => Object,
@@ -864,9 +985,9 @@ package body Persistent.Data_Bank.Indexed is
                         Direct_Links   => Direct_Links,
                         Backward_Links => Backward_Links
             )    )  );
-            Reset_Modified (Object.all);
-         end;
-      end if;
+         end if;
+         Reset_Modified (Object.all);
+      end;
    end Store_Object;
 
    procedure Store_Dependencies
@@ -921,16 +1042,29 @@ package body Persistent.Data_Bank.Indexed is
                      Direct_Links   => Direct_Links,
                      Backward_Links => Backward_Links
                   );
-                  Referent_Key :=
-                     Key
-                     (  Store
-                        (  Storage        => Storage.Index.Storage,
-                           Class          => Get_Class (Item.all),
-                           Data           => To_String (Referent_Data),
-                           Parameters     => To_String (Referent_Param),
-                           Direct_Links   => Direct_Links,
-                           Backward_Links => Backward_Links
-                     )  );
+                  if Is_Streamed (Storage.Index.Storage.all) then
+                     Referent_Key :=
+                        Key
+                        (  Store
+                           (  Storage    => Storage.Index.Storage,
+                              Class      => Get_Class (Item.all),
+                              Object     => Object,
+                              Parameters => To_String (Referent_Param),
+                              Direct_Links   => Direct_Links,
+                              Backward_Links => Backward_Links
+                        )  );
+                  else
+                     Referent_Key :=
+                        Key
+                        (  Store
+                           (  Storage    => Storage.Index.Storage,
+                              Class      => Get_Class (Item.all),
+                              Data       => To_String (Referent_Data),
+                              Parameters => To_String (Referent_Param),
+                              Direct_Links   => Direct_Links,
+                              Backward_Links => Backward_Links
+                        )  );
+                  end if;
                   Reset_Modified (Item.all);
                end;
                Add (Storage.Index, Item, Referent_Key);
@@ -941,7 +1075,7 @@ package body Persistent.Data_Bank.Indexed is
             end if;
          end if;
       end loop;
-      if not Self then
+      if not (Self or else Is_Streamed (Storage.Index.Storage.all)) then
          declare
             Size : Positive := 1024;
          begin

@@ -3,7 +3,7 @@
 --     Persistent.Memory_Pools.Streams.            Luebeck            --
 --        Generic_External_Ptr_B_Tree              Autumn, 2014       --
 --  Interface                                                         --
---                                Last revision :  18:00 18 Aug 2022  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -28,7 +28,6 @@
 --  This package provides B-trees allocated in an external storage.
 --
 with Ada.Streams;  use Ada.Streams;
-with System;       use System;
 
 with Ada.Finalization;
 

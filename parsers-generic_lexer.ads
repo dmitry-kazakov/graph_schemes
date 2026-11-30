@@ -3,7 +3,7 @@
 --     Parsers.Generic_Lexer                       Luebeck            --
 --  Interface                                      Winter, 2004       --
 --                                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -808,6 +808,10 @@ package Parsers.Generic_Lexer is
                 Right   : Operation_Type;
                 Count   : Natural
              );
+--
+-- Get_Arguments_Count -- Delegated to the argument stack's Get_Depth
+--
+   function Get_Arguments_Count (Context : Lexer) return Natural;
 --
 -- Mark -- Delegated to the argument stack.  It marks the argument stack
 --         in order to release  it upon successful completion  or error.

@@ -3,7 +3,7 @@
 --  Interface                                      Luebeck            --
 --                                                 Summer, 2003       --
 --                                                                    --
---                                Last revision :  20:41 21 Jul 2017  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -71,6 +71,8 @@
 --
 --  (3)  Restore is finally called with these parameters.
 --
+with Ada.Streams;  use Ada.Streams;
+
 with Ada.Unchecked_Deallocation;
 with Object.Handle;
 with Tables;
@@ -165,10 +167,12 @@ package Object.Archived is
 --
 -- Create -- An object from a string
 --
---    Source  - The string to be processed
---    Pointer - The current position in the string
---    Class   - Of the object being restored
---    List    - The list of objects the restored object depends on
+--    Source    - The string or stream to be processed
+--  [ Pointer ] - The current position in the string
+--    Class     - Of the object being restored
+--    List      - The list of objects the restored object depends on
+--  [ Context ] - The object creation context
+--    Object    - The result object
 --
 -- This procedure calls Restore for Class  (see  Restore),  simulating a
 -- dispatching  call.  Name_Error  is  propagated  if  Class  is  not  a
@@ -192,6 +196,14 @@ package Object.Archived is
                 Pointer : in out Integer;
                 Class   : String;
                 List    : Deposit_Container'Class;
+                Object  : out Deposit_Ptr
+             );
+   procedure Create
+             (  Source  : in out Root_Stream_Type'Class;
+                Class   : String;
+                List    : Deposit_Container'Class;
+                Context : in out Ada.Finalization.
+                                 Limited_Controlled'Class;
                 Object  : out Deposit_Ptr
              );
 --
@@ -432,27 +444,29 @@ package Object.Archived is
 --
    procedure Reset_Modified (Object : in out Deposit) is abstract;
 --
--- Restore -- An object from a string (a pointer to)
+-- Restore[_From_Stream] -- An object from a string (a pointer to)
 --
---    Source  - The string to be processed
---    Pointer - The current position in the string
---    Class   - Of the object being restored
---    List    - The list of objects the restored object depends on
---    Object  - The result
+--    Source    - The string or stream to be processed
+--  [ Pointer ] - The current position in the string
+--    Class     - Of the object being restored
+--    List      - The list of objects the restored object depends on
+--  [ Context ] - The object creation context
+--    Object    - The result
 --
 -- This  procedure  is  called to construct a new object from its string
 -- representation.  It  parses  Source  starting  from Source (Pointer).
 -- Pointer is advanced to the first  character  following  the  object's
--- description  in  the  string.  The  procedure  has  to be dispatching
--- depending on the object's class. Which is impossible in Ada. For this
--- reason  it  is  defined  as  an access to procedure type. Each object
--- class  has  to  define  such  a  function  and   register   it   (see
--- Register_Class). The parameter Class contains the actual object class
--- according to which dispatch to an implementation of Restore was made.
--- The parameter  List  contains  the  references  to  the  objects  the
--- restored  object  depends on. The order of the objects in the list is
--- same as  one  returned  in  Get_Referents.  The  result  is  a  newly
--- allocated object pointed by the Object parameter.
+-- description  in  the  string.  Alternatively  Source is a stream. The
+-- procedure  has  to  be  dispatching  depending on the object's class.
+-- Which  is  impossible  in  Ada.  For  this reason it is defined as an
+-- access  to  procedure  type.  Each  object class has to define such a
+-- function and register it (see Register_Class).  The  parameter  Class
+-- contains the actual object class according to which  dispatch  to  an
+-- implementation of Restore was made. The parameter List  contains  the
+-- references  to  the objects the restored object depends on. The order
+-- of the objects in the list is same as one returned in  Get_Referents.
+-- The result  is  a  newly  allocated  object  pointed  by  the  Object
+-- parameter.
 --
 -- Exceptions:
 --
@@ -466,6 +480,14 @@ package Object.Archived is
            Pointer : in out Integer;
            Class   : String;
            List    : Deposit_Container'Class;
+           Object  : out Deposit_Ptr
+        );
+   type Restore_From_Stream is access procedure
+        (  Source  : in out Root_Stream_Type'Class;
+           Class   : String;
+           List    : Deposit_Container'Class;
+           Context : in out Ada.Finalization.
+                            Limited_Controlled'Class;
            Object  : out Deposit_Ptr
         );
 --
@@ -489,6 +511,10 @@ package Object.Archived is
              (  Class       : String;
                 Constructor : Restore
              );
+   procedure Register_Class
+             (  Class       : String;
+                Constructor : Restore_From_Stream
+             );
 --
 -- Self -- Get pointer to the link object
 --
@@ -506,10 +532,10 @@ package Object.Archived is
 --
    function Self (Link : Backward_Link) return Backward_Link_Ptr;
 --
--- Store -- Store a string describing an object
+-- Store -- Store object description
 --
---    Destination - The string to place object description into
---    Pointer     - The current position in the string
+--    Destination - The string or stream to place object into
+--  [ Pointer ]   - The current position in the string
 --    Object      - The object
 --
 -- A string describing Object is placed into Destination  starting  from
@@ -527,6 +553,10 @@ package Object.Archived is
                 Pointer     : in out Integer;
                 Object      : Deposit
              )  is abstract;
+   procedure Store
+             (  Destination : in out Root_Stream_Type'Class;
+                Object      : Deposit
+             );
 --
 -- This -- Get pointer to the object
 --
@@ -606,7 +636,15 @@ private
 --
 -- Dispatch_Tables -- Mappings from string to Restore constructor
 --
-   package Dispatch_Tables is new Tables (Restore);
+   type Object_Constructor (Streamed : Boolean := False) is record
+      case Streamed is
+         when True =>
+            From_Stream : Restore_From_Stream;
+         when False =>
+            From_String : Restore;
+      end case;
+   end record;
+   package Dispatch_Tables is new Tables (Object_Constructor);
 --
 -- Dispatch_Table -- The table of registered classes
 --
@@ -625,4 +663,8 @@ private
                 Temps : in out Deposit_Container'Class
              );
    procedure Destroyed (Link : in out Walker_Stub);
+
+   type Null_Context is
+      new Ada.Finalization.Limited_Controlled with null record;
+
 end Object.Archived;

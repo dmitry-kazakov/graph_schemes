@@ -3,7 +3,7 @@
 --     Test_Unbounded_Rationals                    Luebeck            --
 --  Test                                           Spring, 2025       --
 --                                                                    --
---                                Last revision :  15:25 02 Jul 2026  --
+--                                Last revision :  21:52 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -1480,11 +1480,12 @@ begin
             &  " (expected)"
          )  );
       end if;
-      Z := Value_Rational ("[3; 3, 1, 4]");
+      X := 1 / (2 + 1 / (2 + 1 / Unbounded_Rationals.Two));
+      Z := Value_Rational ("[0; 2, 2, 2]");
       if X /= Z then
          Raise_Exception
          (  Data_Error'Identity,
-            (  "Value [3; 3, 1, 4]"
+            (  "Value [0; 2, 2, 2]"
             &  " = "
             &  Img (Z)
             &  " /= "

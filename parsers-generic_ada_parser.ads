@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser                  Luebeck            --
 --  Interface                                      Winter, 2004       --
 --                                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -195,6 +195,34 @@ package Parsers.Generic_Ada_Parser is
            Raise_Node         -- Rase_Expression'Class
        );
 --
+-- Node_Equivalence -- Node equivalence mode
+--
+--    Case_Insensitive     - Identifiers are compared case insensitively
+--    Location_Independent - Ignore node source locations
+--    Source_Independent   - Ignore source description
+--    Follow_Links         - Follow and compare internal link targets
+--
+   type Node_Equivalence is mod 2**4;
+   Case_Insensitive     : constant Node_Equivalence := 2**0;
+   Location_Independent : constant Node_Equivalence := 2**1;
+   Source_Independent   : constant Node_Equivalence := 2**2;
+   Follow_Links         : constant Node_Equivalence := 2**3;
+--
+-- Equal -- Node structural equivalence
+--
+--    Left, Right - Nodes to compare
+--    Mode        - Mode comparison
+--
+-- Returns :
+--
+--    True if nodes are equivalent
+--
+   function Equal
+            (  Left  : Node;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is abstract;
+--
 -- Get_Class -- The node class
 --
 --    Item - The node
@@ -254,7 +282,21 @@ package Parsers.Generic_Ada_Parser is
              Sources        => Sources
           );
    use Tokens;
-
+--
+-- Equal -- Node structural equivalence
+--
+--    Left, Right - Nodes to compare
+--    Mode        - Mode comparison
+--
+-- Returns :
+--
+--    True if arguments are equivalent
+--
+   function Equal
+            (  Left  : Argument_Token;
+               Right : Argument_Token;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    procedure Put
              (  Destination : in out String;
                 Pointer     : in out Integer;
@@ -380,6 +422,11 @@ package Parsers.Generic_Ada_Parser is
             null;
       end case;
    end record;
+   function Equal
+            (  Left  : Subtype_Mark;
+               Right : Subtype_Mark;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    function Image
             (  Item       : Subtype_Mark;
                Max_Length : Output_Length := Output_Length'Last
@@ -414,6 +461,11 @@ package Parsers.Generic_Ada_Parser is
             Constraint        : Argument_Token;
       end case;
    end record;
+   function Equal
+            (  Left  : Subtype_Constraint;
+               Right : Subtype_Constraint;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
 --
 -- Stubtype_Indication_Mode -- Subtype indication mode
 --
@@ -451,6 +503,11 @@ package Parsers.Generic_Ada_Parser is
             null;
       end case;
    end record;
+   function Equal
+            (  Left  : Subtype_Indication;
+               Right : Subtype_Indication;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    function Image
             (  Item       : Subtype_Indication;
                Max_Length : Output_Length := Output_Length'Last
@@ -467,6 +524,11 @@ package Parsers.Generic_Ada_Parser is
       array (Positive range <>) of Subtype_Indication;
    type Subtype_Indication_Array_Ptr is
       access constant Subtype_Indication_Array;
+   function Equal
+            (  Left  : Subtype_Indication_Array;
+               Right : Subtype_Indication_Array;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    procedure Put
              (  Destination : in out String;
                 Pointer     : in out Integer;
@@ -490,6 +552,11 @@ package Parsers.Generic_Ada_Parser is
       Component : Subtype_Indication;
       Indices   : Subtype_Indication_Array (1..Dimension);
    end record;
+   function Equal
+            (  Left  : Array_Type_Definition;
+               Right : Array_Type_Definition;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    procedure Put
              (  Destination : in out String;
                 Pointer     : in out Integer;
@@ -631,6 +698,10 @@ package Parsers.Generic_Ada_Parser is
 -- Universal_Integer -- Universal integer
 --
    type Universal_Integer is new Universal_Value with private;
+   function Create
+            (  Item : Unbounded_Integer;
+               Pool : access Root_Storage_Pool'Class
+            )  return Node_Ptr;
    function Get_Value (Item : Universal_Integer)
       return Unbounded_Integer;
    procedure Put
@@ -644,6 +715,10 @@ package Parsers.Generic_Ada_Parser is
    type Universal_Real is new Universal_Value with private;
    function Get_Value (Item : Universal_Real)
       return Unbounded_Rational;
+   function Create
+            (  Item : Unbounded_Rational;
+               Pool : access Root_Storage_Pool'Class
+            )  return Node_Ptr;
    procedure Put
              (  Destination : in out String;
                 Pointer     : in out Integer;
@@ -655,6 +730,11 @@ package Parsers.Generic_Ada_Parser is
    type Composite is abstract new Node with null record;
 
    type Argument_List is array (Positive range <>) of Argument_Token;
+   function Equal
+            (  Left  : Argument_List;
+               Right : Argument_List;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    function Image
             (  Item       : Argument_List;
                Max_Length : Output_Length := Output_Length'Last
@@ -710,6 +790,11 @@ package Parsers.Generic_Ada_Parser is
             List : Argument_List (1..Names_Count);
       end case;
    end record;
+   function Equal
+            (  Left  : Global_Aspect_Element;
+               Right : Global_Aspect_Element;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    procedure Put
              (  Destination : in out String;
                 Pointer     : in out Integer;
@@ -748,6 +833,11 @@ package Parsers.Generic_Ada_Parser is
             List : Global_Aspect_Element_Ptr_Array (1..Elements_Count);
       end case;
    end record;
+   function Equal
+            (  Left  : Aspect_Specification_Item;
+               Right : Aspect_Specification_Item;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    function Image
             (  Item       : Aspect_Specification_Item;
                Max_Length : Output_Length := Output_Length'Last
@@ -762,6 +852,11 @@ package Parsers.Generic_Ada_Parser is
       access constant Aspect_Specification_Item;
    type Aspect_Items_Array is
       array (Positive range <>) of Aspect_Specification_Item_Ptr;
+   function Equal
+            (  Left  : Aspect_Items_Array;
+               Right : Aspect_Items_Array;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    procedure Put
              (  Destination : in out String;
                 Pointer     : in out Integer;
@@ -894,6 +989,11 @@ package Parsers.Generic_Ada_Parser is
       Value : Argument_Token;
    end record;
    type Guarded_List is array (Positive range <>) of Alternative_Pair;
+   function Equal
+            (  Left  : Guarded_List;
+               Right : Guarded_List;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
    procedure Put
              (  Destination : in out String;
                 Pointer     : in out Integer;
@@ -917,19 +1017,19 @@ package Parsers.Generic_Ada_Parser is
    For_Reverse   : constant For_Optional := 2**6;
    For_Range     : constant For_Optional := 2**7;
    type For_Expression
-        (  Count     : Natural;
-           Options   : For_Optional;
-           Qualifier : For_Qualifier
+        (  Aspects_Count : Natural;
+           Options       : For_Optional;
+           Qualifier     : For_Qualifier
         )  is new Composite with
    record
       Identifier : Argument_Token;
       Range_Type : Argument_Token;          -- If For_Range set
       Iterator   : Argument_Token;
       Expression : Argument_Token;
-      Condition  : Argument_Token;          -- For_Condition
+      Condition  : Argument_Token;          -- if For_Condition set
       Key        : Argument_Token;
       Chunk      : Argument_Token;          -- If For_Parallel set
-      Aspects    : Guarded_List (1..Count); -- If For_Parallel set
+      Aspects    : Guarded_List (1..Aspects_Count);
    end record;
    function Get_Class (Item : For_Expression) return Node_Class;
    procedure Put
@@ -1319,13 +1419,17 @@ package Parsers.Generic_Ada_Parser is
                 Enable  : Boolean
              );
 --
--- Compare -- Case-insensitive comparison of strings
+-- Compare -- Case-insensitive comparison of strings and names
 --
 --    Left, Right - Arguments
 --
 -- Returns :
 --
 --    The result
+--
+-- Exception :
+--
+--    Constraint_Error - Not an identifier or expanded name
 --
    function Compare (Left, Right : String       ) return Precedence;
    function Compare (Left, Right : Argument_List) return Precedence;
@@ -1463,6 +1567,10 @@ private
 
    type Half_Word_Array is array (Digit_Count range <>) of Half_Word;
    type Half_Word_Array_Ptr is access constant Half_Word_Array;
+   function Store
+            (  Pool  : access Root_Storage_Pool'Class;
+               Value : Unbounded_Unsigned
+            )  return Half_Word_Array_Ptr;
 --
 -- Universal_Integer -- During  parsing  the value  is  not  stored  and
 --                      contains  the  actual  value  in  Value. Once it
@@ -1613,6 +1721,8 @@ private
 
    function Has_Bracket (Code : Lexers.Lexer_Source_Type)
       return Boolean;
+   function Has_Range (Item : Tokens.Argument_Token)
+      return Boolean;
 --
 -- Keywords -- Keyword tables
 --
@@ -1688,5 +1798,106 @@ private
                Operation : Tokens.Operation_Token;
                List      : Tokens.Arguments.Frame
             )  return Argument_Token;
+
+   function Equal
+            (  Left  : Box_Choice;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Case_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Character_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Declare_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Declare_Object_Item;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Declare_Renaming_Item;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : For_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Identifier;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : If_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Integer_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Mark;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Null_Aggregate;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Raise_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Real_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : String_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Target_Name;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Universal_Boolean;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Universal_Integer;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
+   function Equal
+            (  Left  : Universal_Real;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean;
 
 end Parsers.Generic_Ada_Parser;

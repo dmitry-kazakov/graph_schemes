@@ -131,13 +131,13 @@ Message'Address;    -- address of the record variable Message (see 3.7.1)       
 (Disk, Closed, Track => 5, Cylinder => 12); -- see 3.8.1        --  ?1,43:(Disk, Closed, Track => 5, Cylinder => 12)
 (Unit => Disk, Status => Closed, Cylinder => 9, Track => 1);    --  ?1,60:(Unit => Disk, Status => Closed, Cylinder => 9, Track => 1)
 (Value => 0, Succ|Pred => new Cell'(0, null, null)); -- see 3.10.1  ?1,52:(Value => 0, Succ | Pred => new (Cell'(0, null, null)))
-Expression'(null record);                                       --  ?1,25:Expression'null record
+Expression'(null record);                                       --  ?1,25:Expression'(null record)
 Literal'(Value => 0.0);                                         --  ?1,23:Literal'(Value => 0.0)
 Painted_Point'(0.0, Pi/2.0, Paint => Red);                      --  ?1,42:Painted_Point'(0.0, (Pi / 2.0), Paint => Red)
 
 -- Extension aggregates examples from ARM 4.3.2
 Painted_Point'(Point with Red);                                 --  ?1,31:Painted_Point'(Point with Red)
-(Point'(P) with Paint => Black);                                --  ?1,32:(Point'P with Paint => Black)
+(Point'(P) with Paint => Black);                                --  ?1,32:(Point'(P) with Paint => Black)
 
 (Expression with Left => 1.2, Right => 3.4);                    --  ?1,44:(Expression with Left => 1.2, Right => 3.4)
 Addition'(Binop with null record);                              --  ?1,34:Addition'(Binop with null record)
@@ -241,7 +241,7 @@ Real(J)*Y;     --  ?1,10:(Real (J) * Y)
 
 N = 0 or else A(N) = Hit_Value; -- Should stop at the semicolon  ?1,31:((N = 0) or else (A (N) = Hit_Value))
 
-Arbeitnehmerüberlassung + 4 then      -- This is OK and should stop at then  ?1,29:(Arbeitnehmerüberlassung + 4)
+Arbeitnehmerüberlassung + 4 then      -- This is OK and should stop at then  ?1,29:(<malformed> + 4)
 A or 4 else     -- This is also OK and should stop at else                   ?1,7:(A or 4)
 A not in not B; -- This is OK                                                ?1,15:A not in not (B)
 A in -B;        -- OK                                                        ?1,8:A in -(B)
@@ -289,8 +289,8 @@ new Matrix(1 .. 10, 1 .. 20);                                  -- the bounds onl
 new Matrix'(1 .. 10 => (1 .. 20 => 0.0));                      -- initialized explicitly              ?1,41:new (Matrix'(1..10 => (1..20 => 0.0)))
 new Buffer(100);                                               -- the discriminant only is given      ?1,16:new (Buffer (100))
 new Buffer'(Size => 80, Pos => 0, Value => (1 .. 80 => 'A'));  -- initialized explicitly              ?1,61:new (Buffer'(Size => 80, Pos => 0, Value => (1..80 => 'A')))
-Expr_Ptr'(new Literal);                                        -- allocator for access-to-class-wide type, see 3.9.1  ?1,23:Expr_Ptr'(new (Literal))
-Expr_Ptr'(new Literal'(Expression with 3.5));                  -- initialized explicitly                              ?1,45:Expr_Ptr'(new (Literal'(Expression with 3.5)))
+Expr_Ptr'(new Literal);                                        -- allocator for access-to-class-wide type, see 3.9.1  ?1,23:Expr_Ptr'new (Literal)
+Expr_Ptr'(new Literal'(Expression with 3.5));                  -- initialized explicitly                              ?1,45:Expr_Ptr'new (Literal'(Expression with 3.5))
 new (Subpool) Cell;                             -- ?1,19:new (Subpool, Cell)
 new (Subpool) Cell'(0, null, null);             -- ?1,35:new (Subpool, Cell)'(0, null, null)
 new (Subpool) T'Cell;                           -- ?1,21:new (Subpool, T)'Cell
@@ -306,14 +306,14 @@ A in 1..2;                                      -- ?1,10:A in 1..2
 (for all1 in Grid'Range(2) => Grid(I,J) = True);                              -- ?1,48:(for all1 in Grid'Range (2) => (Grid (I, J) = True))
 [for J in Grid'Range(2) =>
               (if Grid (I, J) then 1 else 0)]'Reduce("+",0);                  -- ?1,60:[for J in Grid'Range (2) => (if Grid (I, J) then 1 else 0)]'Reduce ("+", 0)
-[for Item in 1 .. 5 => Item * 2];                                -- ARM 4.5.3    ?1,33:[for Item in 1..5 => (Item * 2)]
+[for Item in 1 .. 5 => Item * 2];                                -- ARM 4.3.3    ?1,33:[for Item in 1..5 => (Item * 2)]
 [for Item in 1 .. 5 => Item,
- for Item in 1 .. 5 => -Item];                                   -- ARM 4.5.3    ?1,30:[for Item in 1..5 => Item, for Item in 1..5 => -(Item)]
-[12 => "house", 14 => "beige"];                                  -- ARM 4.5.3    ?1,31:[12 => "house", 14 => "beige"]
+ for Item in 1 .. 5 => -Item];                                   -- ARM 4.3.3    ?1,30:[for Item in 1..5 => Item, for Item in 1..5 => -(Item)]
+[12 => "house", 14 => "beige"];                                  -- ARM 4.3.3    ?1,31:[12 => "house", 14 => "beige"]
 [(Key => 33, Value => new String'("a nice string")),
-    (Key => 44, Value => new String'("an even better string"))]; -- ARM 4.5.3    ?1,64:[(Key => 33, Value => new (String'("a nice string"))), (Key => 44, Value => new (String'("an even better string")))]
-[for P of Table use P.Key => P.Value.all];                       -- ARM 4.5.3    ?1,42:[for P of Table use P.Key => P.Value.all]
-[1 => "this", 2 => "is", 3 => "a", 4 => "test"];                 -- ARM 4.5.3    ?1,48:[1 => "this", 2 => "is", 3 => "a", 4 => "test"]
+    (Key => 44, Value => new String'("an even better string"))]; -- ARM 4.3.3    ?1,64:[(Key => 33, Value => new (String'("a nice string"))), (Key => 44, Value => new (String'("an even better string")))]
+[for P of Table use P.Key => P.Value.all];                       -- ARM 4.3.3    ?1,42:[for P of Table use P.Key => P.Value.all]
+[1 => "this", 2 => "is", 3 => "a", 4 => "test"];                 -- ARM 4.3.3    ?1,48:[1 => "this", 2 => "is", 3 => "a", 4 => "test"]
 (for some X in 2 .. N when X * X <= N => N mod X = 0);           -- ARM 4.5.8    ?1,54:(for some X in 2..N when ((X * X) <= N) => ((N mod X) = 0))
 (declare
       Result renames Vectors."&"'Result;
@@ -490,3 +490,7 @@ folding>A + B;                                                   -- ?9,14:(A + B
 folding>9 * I * 1 * 2;                                           -- ?9,22:(9 * I * 2)
 folding>3*1* 2;                                                  -- ?9,15:6
 folding>1+1;                                                     -- ?9,12:2
+Root'(Class);                                                    -- ?1:13:Root'(Class)
+Root'(null record);                                              -- ?1:19:Root'(null record)
+null record;                                                     -- ?1:12:null record
+F (Root'(null record));                                          -- ?1:23:F (Root'(null record))

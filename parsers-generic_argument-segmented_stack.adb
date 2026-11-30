@@ -4,7 +4,7 @@
 --        Segmented_Stack                          Winter, 2004       --
 --  Implementation                                                    --
 --                                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -28,6 +28,11 @@
 
 package body Parsers.Generic_Argument.Segmented_Stack is
    use Stub_Stack;
+
+   function Get_Depth (Container : Stack) return Natural is
+   begin
+      return Natural (Mark (Container.Data) - Top (Container.Stubs));
+   end Get_Depth;
 
    function Is_Empty (Container : Stack) return Boolean is
    begin

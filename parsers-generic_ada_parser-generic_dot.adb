@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser.                 Luebeck            --
 --        Generic_Dot                              Summer, 2025       --
 --  Implementation                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -414,7 +414,7 @@ package body Parsers.Generic_Ada_Parser.Generic_Dot is
                         Label ("()");
                      end;
                   end if;
-                  if This.Count > 0 then
+                  if This.Aspects_Count > 0 then
                      declare
                         Where : constant String :=
                            Image (This.Iterator.Location) & ".with";

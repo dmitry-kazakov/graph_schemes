@@ -3,7 +3,7 @@
 --  Interface                                      Luebeck            --
 --                                                 Winter, 2003       --
 --                                                                    --
---                                Last revision :  11:37 13 Oct 2007  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -67,7 +67,6 @@ package Generic_Stack is
 -- The stack is emptied.
 --
    procedure Erase (Container : in out Stack);
-   pragma Inline (Erase);
 --
 -- Get -- Get stack item by index
 --
@@ -90,7 +89,6 @@ package Generic_Stack is
             (  Container : Stack;
                Index     : Index_Type
             )  return Object_Type;
-   pragma Inline (Get);
 --
 -- Is_Empty -- Check if the stack contains items
 --
@@ -101,7 +99,6 @@ package Generic_Stack is
 --    True if the stack is empty
 --
    function Is_Empty (Container : Stack) return Boolean;
-   pragma Inline (Is_Empty);
 --
 -- Mark -- Get the stack top index
 --
@@ -115,7 +112,6 @@ package Generic_Stack is
 --    The index of the stack top
 --
    function Mark (Container : Stack) return Index_Type;
-   pragma Inline (Mark);
 --
 -- Pop -- Items
 --
@@ -125,7 +121,6 @@ package Generic_Stack is
 -- If the stack does not contain enough items, it is emptied.
 --
    procedure Pop (Container : in out Stack; Count : Natural := 1);
-   pragma Inline (Pop);
 --
 -- Push -- Elements
 --
@@ -133,7 +128,6 @@ package Generic_Stack is
 --    Item      - To push
 --
    procedure Push (Container : in out Stack; Item : Object_Type);
-   pragma Inline (Push);
 --
 -- Put -- Replace stack item by index
 --
@@ -156,7 +150,6 @@ package Generic_Stack is
                 Index     : Index_Type;
                 Element   : Object_Type
              );
-   pragma Inline (Put);
 --
 -- Release -- Item to the given mark
 --
@@ -166,7 +159,6 @@ package Generic_Stack is
 -- Nothing happens if the stack was already popped below the mark. 
 --
    procedure Release (Container : in out Stack; Mark : Index_Type);
-   pragma Inline (Release);
 --
 -- Top -- Get the topmost item
 --
@@ -181,9 +173,18 @@ package Generic_Stack is
 --    Constraint_Error - The stack is empty
 --
    function Top (Container : Stack) return Object_Type;
-   pragma Inline (Top);
 
 private
+   pragma Inline (Erase);
+   pragma Inline (Get);
+   pragma Inline (Is_Empty);
+   pragma Inline (Mark);
+   pragma Inline (Pop);
+   pragma Inline (Push);
+   pragma Inline (Put);
+   pragma Inline (Release);
+   pragma Inline (Top);
+
    type Stack is new Ada.Finalization.Limited_Controlled with record
       Top  : Index_Type := Index_Type'First;
       Data : Array_Type;

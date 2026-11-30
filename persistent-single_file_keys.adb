@@ -3,7 +3,7 @@
 --     Persistent.Single_File_Keys                 Luebeck            --
 --  Implementation                                 Autumn, 2014       --
 --                                                                    --
---                                Last revision :  22:45 07 Apr 2016  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -43,6 +43,15 @@ package body Persistent.Single_File_Keys is
    function Image (ID : Object_ID) return String is
    begin
       return Strings_Edit.Integers.Image (Integer (ID));
+   end Image;
+
+   function Image (Value : Name_Token) return String is
+   begin
+      if Value.Parent = 0 then
+         return Value.Name;
+      else
+         return Image (Value.Parent) & "->" & Value.Name;
+      end if;
    end Image;
 
    function Input

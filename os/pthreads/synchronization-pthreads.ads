@@ -3,7 +3,7 @@
 --     Synchronization.Pthreads                    Luebeck            --
 --  Interface                                      Summer, 2018       --
 --                                                                    --
---                                Last revision :  01:09 01 May 2018  --
+--                                Last revision :  22:38 06 Jul 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -46,9 +46,9 @@ package Synchronization.Pthreads is
                          Storage_Elements.To_Address (-1);
 
    type Protection is new int range 0..7;
-   PROT_READ  : constant Protection := 16#04#; -- Pages can be read
+   PROT_READ  : constant Protection := 16#01#; -- Pages can be read
    PROT_WRITE : constant Protection := 16#02#; -- Pages can be written
-   PROT_EXEC  : constant Protection := 16#01#; -- Pages can be executed
+   PROT_EXEC  : constant Protection := 16#04#; -- Pages can be executed
 
    type Map_Flags is new int;
    -- Sharing types (must choose one and only one of these)
@@ -327,16 +327,16 @@ private
    pragma Import (C, pthread_mutex_destroy);
    pragma Import (C, pthread_mutex_init);
    pragma Import (C, pthread_mutex_lock);
-   pragma Import (C, pthread_mutex_timedlock);
+-- pragma Import (C, pthread_mutex_timedlock);
    pragma Import (C, pthread_mutex_trylock);
    pragma Import (C, pthread_mutex_unlock);
    pragma Import (C, pthread_mutexattr_destroy);
    pragma Import (C, pthread_mutexattr_init);
    pragma Import (C, pthread_mutexattr_setprotocol);
    pragma Import (C, pthread_mutexattr_setpshared);
-   pragma Import (C, pthread_mutexattr_setrobust);
-   pragma Import (C, pthread_threadid_np);
-   pragma Import (C, timespec_get);
+-- pragma Import (C, pthread_mutexattr_setrobust);
+-- pragma Import (C, pthread_threadid_np);
+-- pragma Import (C, timespec_get);
    pragma Import (C, unlink);
 
    pragma Inline ("<", "<=");

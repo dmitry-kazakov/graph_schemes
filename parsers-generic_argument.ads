@@ -3,7 +3,7 @@
 --     Parsers.Generic_Argument                    Luebeck            --
 --  Interface                                      Winter, 2004       --
 --                                                                    --
---                                Last revision :  11:37 13 Oct 2007  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -45,6 +45,16 @@ package Parsers.Generic_Argument is
 --   
    type Stack is abstract
       new Ada.Finalization.Limited_Controlled with private;
+--
+-- Get_Depth -- Get stack depth
+--
+--     Container - The stack
+--
+-- Returns :
+--
+--     The number of items on the stack available (above the last stub)
+--
+   function Get_Depth (Container : Stack) return Natural is abstract;
 --
 -- Is_Empty -- Check if there are any arguments in the current fragment
 --

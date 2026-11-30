@@ -3,7 +3,7 @@
 --  Implementation                                 Luebeck            --
 --                                                 Summer, 2003       --
 --                                                                    --
---                                Last revision :  20:41 21 Jul 2017  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -25,9 +25,12 @@
 --  executable file might be covered by the GNU Public License.       --
 --____________________________________________________________________--
 
-with Ada.IO_Exceptions;     use Ada.IO_Exceptions;
-with Object.Archived.Sets;  use Object.Archived.Sets;
-with System;                use System;
+with Ada.IO_Exceptions;      use Ada.IO_Exceptions;
+with Ada.Strings.Unbounded;  use Ada.Strings.Unbounded;
+with Object.Archived.Sets;   use Object.Archived.Sets;
+with System;                 use System;
+
+with Strings_Edit.Unbounded_String_Streams;
 
 package body Object.Archived is
    use Dispatch_Tables;
@@ -118,7 +121,8 @@ package body Object.Archived is
                 List    : Deposit_Container'Class;
                 Object  : out Deposit_Ptr
              )  is
-      Constructor : Restore;
+      Constructor : Object_Constructor;
+      Context     : Null_Context;
    begin
       begin
          Constructor := Find (Dispatch_Table, Class);
@@ -126,7 +130,58 @@ package body Object.Archived is
          when End_Error =>
             raise Name_Error;
       end;
-      Constructor (Source, Pointer, Class, List, Object);
+      if Constructor.Streamed then
+         declare
+            use Strings_Edit.Unbounded_String_Streams;
+            Stream : Unbounded_String_Stream;
+         begin
+            Append (Stream.Data, Source (Pointer..Source'Last));
+            Constructor.From_Stream
+            (  Stream,
+               Class,
+               List,
+               Context,
+               Object
+            );
+            Pointer := Pointer + Stream.Position - 1;
+         end;
+      else
+         Constructor.From_String (Source, Pointer, Class, List, Object);
+      end if;
+   end Create;
+
+   procedure Create
+             (  Source  : in out Root_Stream_Type'Class;
+                Class   : String;
+                List    : Deposit_Container'Class;
+                Context : in out Ada.Finalization.
+                                 Limited_Controlled'Class;
+                Object  : out Deposit_Ptr
+             )  is
+      Constructor : Object_Constructor;
+   begin
+      begin
+         Constructor := Find (Dispatch_Table, Class);
+      exception
+         when End_Error =>
+            raise Name_Error;
+      end;
+      if Constructor.Streamed then
+         Constructor.From_Stream (Source, Class, List, Context, Object);
+      else
+         declare
+            Text    : constant String := String'Input (Source'Access);
+            Pointer : Integer := Text'First;
+         begin
+            Constructor.From_String
+            (  Text,
+               Pointer,
+               Class,
+               List,
+               Object
+            );
+         end;
+      end if;
    end Create;
 
    procedure Delete (Object : in out Deposit'Class) is
@@ -205,10 +260,10 @@ package body Object.Archived is
    begin
       if Link.Object /= null then
          if Link.Next = Link.Next.Next then
-            Link.Object.Delivery := null;           -- The only item
+            Link.Object.Delivery := null;          -- The only item
          else
             if Link.Next.Prev = Link.Object.Delivery then
-               Link.Object.Delivery := Link.Next;   -- The first item
+               Link.Object.Delivery := Link.Next;  -- The first item
             end if;
             Link.Next.Prev := Link.Prev;
             Link.Prev.Next := Link.Next;
@@ -252,11 +307,26 @@ package body Object.Archived is
              (  Class       : String;
                 Constructor : Restore
              )  is
+      Item : constant Object_Constructor := (False, Constructor);
    begin
-      Add (Dispatch_Table, Class, Constructor);
+      Add (Dispatch_Table, Class, Item);
    exception
       when Name_Error =>
-         if Find (Dispatch_Table, Class) /= Constructor then
+         if Find (Dispatch_Table, Class) /= Item then
+            raise;
+         end if;
+   end Register_Class;
+
+   procedure Register_Class
+             (  Class       : String;
+                Constructor : Restore_From_Stream
+             )  is
+      Item : constant Object_Constructor := (True, Constructor);
+   begin
+      Add (Dispatch_Table, Class, Item);
+   exception
+      when Name_Error =>
+         if Find (Dispatch_Table, Class) /= Item then
             raise;
          end if;
    end Register_Class;
@@ -269,6 +339,27 @@ package body Object.Archived is
          return Link.Next.Prev;
       end if;
    end Self;
+
+   procedure Store
+             (  Destination : in out Root_Stream_Type'Class;
+                Object      : Deposit
+             )  is
+      Size : Positive := 1024;
+   begin
+      loop
+         declare
+            Text    : String (1..Size);
+            Pointer : Integer := Text'First;
+         begin
+            Store (Text, Pointer, Deposit'Class (Object));
+            String'Output (Destination'Access, Text (1..Pointer - 1));
+            return;
+         exception
+            when Layout_Error =>
+               Size := Size * 2;
+         end;
+      end loop;
+   end Store;
 
    function This (Link : Backward_Link) return Deposit_Ptr is
    begin

@@ -3,7 +3,7 @@
 --     Generic_Bounded_Indefinite_Map              Luebeck            --
 --  Interface                                      Winter, 2003       --
 --                                                                    --
---                                Last revision :  08:25 05 May 2020  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -29,7 +29,7 @@
 --  limited size.  When a new  item is added to the map and the  map  is
 --  full an item from a map's end is removed to make place.  The  map is
 --  effective  when items added  are  almost  ordered  by  ascending  or
---  descending keys. Then the map acts as a LIFO.
+--  descending keys. Then the map acts as a FIFO or LIFO.
 --
 with Ada.Finalization;
 

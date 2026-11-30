@@ -3,7 +3,7 @@
 --     Parsers.Generic_Lexer                       Luebeck            --
 --  Interface                                      Winter, 2004       --
 --                                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -26,6 +26,11 @@
 --____________________________________________________________________--
 
 package body Parsers.Generic_Lexer is
+
+   function Get_Arguments_Count (Context : Lexer) return Natural is
+   begin
+      return Get_Depth (Context.Arguments);
+   end Get_Arguments_Count;
 
    procedure Do_Binary
              (  Context  : in out Lexer'Class;

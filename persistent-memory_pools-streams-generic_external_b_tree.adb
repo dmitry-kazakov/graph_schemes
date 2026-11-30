@@ -3,7 +3,7 @@
 --     Persistent.Memory_Pools.Streams.            Luebeck            --
 --        Generic_External_B_Tree                  Spring, 2014       --
 --  Implementation                                                    --
---                                Last revision :  18:00 18 Aug 2022  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -598,9 +598,9 @@ package body Persistent.Memory_Pools.Streams.Generic_External_B_Tree is
 --              (  GNAT.Most_Recent_Exception.Occurrence
 --           )  );
 --        end if;
-      if Is_Writable (Container.Pool.File.all) then
-         Erase (Container);
-      end if;
+      --  if Is_Writable (Container.Pool.File.all) then
+      --     Erase (Container);
+      --  end if;
       Finalize (Limited_Controlled (Container));
    end Finalize;
 
@@ -2578,6 +2578,7 @@ package body Persistent.Memory_Pools.Streams.Generic_External_B_Tree is
          if Value_Index /= 0 then
             Unchecked_Deallocate (Container.Pool.all, Value_Index);
          end if;
+         raise;
    end Update;
 
 end Persistent.Memory_Pools.Streams.Generic_External_B_Tree;

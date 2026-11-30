@@ -3,7 +3,7 @@
 --  Implementation                                 Luebeck            --
 --                                                 Winter, 2018       --
 --                                                                    --
---                                Last revision :  09:15 26 Nov 2022  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -1789,7 +1789,7 @@ package body Julia is
          Error ("jl_bounds_error");
       elsif Links.Box_Bool = null then
          Error ("jl_box_bool");
-      elsif Links.Box_Bool = null then
+      elsif Links.Box_Char = null then
          Error ("jl_box_char");
       elsif Links.Box_Double = null then
          Error ("jl_box_float64");
@@ -1799,9 +1799,9 @@ package body Julia is
          Error ("jl_box_int8");
       elsif Links.Box_Int16 = null then
          Error ("jl_box_int16");
-      elsif Links.Box_Int8 = null then
+      elsif Links.Box_Int32 = null then
          Error ("jl_box_int32");
-      elsif Links.Box_Int8 = null then
+      elsif Links.Box_Int64 = null then
          Error ("jl_box_int64");
       elsif Links.Box_UInt8 = null then
          Error ("jl_box_uint8");

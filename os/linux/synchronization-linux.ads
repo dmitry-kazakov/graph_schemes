@@ -3,7 +3,7 @@
 --     Synchronization.Linux                       Luebeck            --
 --  Interface                                      Spring, 2018       --
 --                                                                    --
---                                Last revision :  00:04 22 Jul 2018  --
+--                                Last revision :  22:38 06 Jul 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -43,9 +43,9 @@ package Synchronization.Linux is
                          Storage_Elements.To_Address (-1);
 
    type Protection is new int range 0..7;
-   PROT_READ  : constant Protection := 16#04#; -- Pages can be read
+   PROT_READ  : constant Protection := 16#01#; -- Pages can be read
    PROT_WRITE : constant Protection := 16#02#; -- Pages can be written
-   PROT_EXEC  : constant Protection := 16#01#; -- Pages can be executed
+   PROT_EXEC  : constant Protection := 16#04#; -- Pages can be executed
 
    type Map_Flags is new int;
    -- Sharing types (must choose one and only one of these)

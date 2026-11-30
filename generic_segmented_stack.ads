@@ -3,7 +3,7 @@
 --     Generic_Segmented_Stack                     Luebeck            --
 --  Interface                                      Winter, 2004       --
 --                                                                    --
---                                Last revision :  10:25 26 Dec 2009  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -81,6 +81,7 @@ package Generic_Segmented_Stack is
              Minimal_Size          => Minimal_Size,
              Increment             => Increment
           );
+
    function Get
             (  Container : Segment_Arrays.Unbounded_Ptr_Array;
                Index     : Index_Type

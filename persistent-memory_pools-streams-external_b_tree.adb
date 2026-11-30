@@ -3,7 +3,7 @@
 --     Persistent.Memory_Pools.Streams.            Luebeck            --
 --        External_B_Tree                          Autumn, 2014       --
 --  Implementation                                                    --
---                                Last revision :  18:00 18 Aug 2022  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -488,9 +488,9 @@ package body Persistent.Memory_Pools.Streams.External_B_Tree is
 --              (  GNAT.Most_Recent_Exception.Occurrence
 --           )  );
 --        end if;
-      if Is_Writable (Container.Pool.File.all) then
-         Erase (Container);
-      end if;
+      --  if Is_Writable (Container.Pool.File.all) then
+      --     Erase (Container);
+      --  end if;
       Finalize (Limited_Controlled (Container));
    end Finalize;
 

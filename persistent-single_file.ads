@@ -3,7 +3,7 @@
 --     Persistent.Single_File                      Luebeck            --
 --  Interface                                      Autumn, 2014       --
 --                                                                    --
---                                Last revision :  10:09 24 May 2020  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -38,7 +38,9 @@ with Persistent.Handle;            use Persistent.Handle;
 with Persistent.Memory_Pools;      use Persistent.Memory_Pools;
 with Persistent.Single_File_Keys;  use Persistent.Single_File_Keys;
 
+with Ada.Finalization;
 with Ada.Unchecked_Deallocation;
+with Object.Archived.Lists;
 with Persistent.Blocking_Files.Transactional;
 with Persistent.Data_Bank.Indexed;
 with Persistent.Memory_Pools.Streams.External_B_Tree;
@@ -98,6 +100,8 @@ package Persistent.Single_File is
    function Is_Single_File (Storage : Storage_Handle) return Boolean;
 
 private
+   use Object.Archived;
+   use Object.Archived.Lists;
    use Persistent.Blocking_Files.Transactional;
    use Persistent.Single_File_Keys.Arrays;
 --
@@ -405,12 +409,26 @@ private
                All_Links : Boolean
             )  return Boolean;
 --
+-- Initialize -- Construct an instance
+--
+   procedure Initialize
+             (  Storage   : in out Data_Base_Object;
+                File_Name : String;
+                Erase     : Boolean  := False;
+                Hash_Size : Positive := 256;
+                Map_Size  : Positive := 100
+             );
+--
 -- Is_In -- Overrides Persistent.Data_Bank...
 --
    function Is_In
             (  Storage : access Data_Base_Object;
                Key     : Persistent_Key'Class
             )  return Boolean;
+--
+-- Is_Streamed -- Overrides Persistent.Data_Bank...
+--
+   function Is_Streamed (Storage : Data_Base_Object) return Boolean;
 --
 -- New -- Generate a new object's ID
 --
@@ -453,6 +471,16 @@ private
                 Parent  : Persistent_Key'Class
              );
 --
+-- Restore -- Overrides Persistent...
+--
+   procedure Restore
+             (  Storage : in out Data_Base_Object;
+                Key     : Persistent_Key'Class;
+                Class   : String;
+                List    : Deposit_List;
+                Object  : out Deposit_Ptr
+             );
+--
 -- RollBack -- Overrides Persistent.Data_Bank...
 --
    procedure Roll_Back (Storage : in out Data_Base_Object);
@@ -482,7 +510,7 @@ private
 --    Storage        - The data base
 --    ID             - Object ID
 --    Class          - The object's class
---    Data           - The object's data
+--    Data           - The object
 --    Parameters     - The object's parameters
 --    Direct_Links   - Direct links
 --    Backward_Links - Backward links
@@ -492,7 +520,7 @@ private
              (  Storage        : access Data_Base_Object;
                 ID             : Object_ID;
                 Class          : String;
-                Data           : String;
+                Data           : Deposit'Class;
                 Parameters     : String;
                 Direct_Links   : Deposit_Set;
                 Backward_Links : Deposit_Set;
@@ -515,6 +543,24 @@ private
             (  Storage        : access Data_Base_Object;
                Class          : String;
                Data           : String;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class;
+   function Store
+            (  Storage        : access Data_Base_Object;
+               Name           : String;
+               Parent         : Persistent_Key'Class;
+               Class          : String;
+               Data           : Deposit'Class;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class;
+   function Store
+            (  Storage        : access Data_Base_Object;
+               Class          : String;
+               Data           : Deposit'Class;
                Parameters     : String;
                Direct_Links   : Deposit_Set;
                Backward_Links : Deposit_Set
@@ -560,6 +606,15 @@ private
                 Direct_Links   : Deposit_Set;
                 Backward_Links : Deposit_Set
              );
+   procedure Update
+             (  Storage        : in out Data_Base_Object;
+                Key            : Persistent_Key'Class;
+                Class          : String;
+                Data           : Deposit'Class;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set
+             );
 --
 -- Value -- Overrides Persistent.Data_Bank...
 --
@@ -571,6 +626,11 @@ private
    pragma Inline (Get_By_ID);
    pragma Inline (Get_Record);
    pragma Inline (Is_Single_File);
+
+   type Object_Parameters
+        (  Storage : access Data_Base_Object'Class;
+           ID      : Object_ID
+        )  is new Ada.Finalization.Limited_Controlled with null record;
 
    procedure Free is
       new Ada.Unchecked_Deallocation

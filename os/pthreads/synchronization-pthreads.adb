@@ -3,7 +3,7 @@
 --     Synchronization.Pthreads                    Luebeck            --
 --  Implementation                                 Summer, 2018       --
 --                                                                    --
---                                Last revision :  01:09 01 May 2018  --
+--                                Last revision :  22:38 06 Jul 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -55,97 +55,151 @@ package body Synchronization.Pthreads is
       return errno_location.all;
    end errno;
 
-   function pthread_mutexattr_setrobust_fallback
+   function pthread_mutexattr_setrobust_os
             (  Attr       : access pthread_mutexattr_t;
                Robustness : int
             )  return int;
-   pragma External
+   pragma Import
           (  C,
-             pthread_mutexattr_setrobust_fallback,
+             pthread_mutexattr_setrobust_os,
              "pthread_mutexattr_setrobust"
           );
-   pragma Weak_External (pthread_mutexattr_setrobust_fallback);
+   pragma Weak_External (pthread_mutexattr_setrobust_os);
 
-   function pthread_mutexattr_setrobust_fallback
+   function pthread_mutexattr_setrobust
             (  Attr       : access pthread_mutexattr_t;
                Robustness : int
             )  return int is
    begin
-      return 0;
-   end pthread_mutexattr_setrobust_fallback;
+      if pthread_mutexattr_setrobust_os'Address = System.Null_Address
+      then
+         return 0;
+      else
+         return pthread_mutexattr_setrobust_os (Attr, Robustness);
+      end if;
+   end pthread_mutexattr_setrobust;
 
-   function pthread_mutex_timedlock_fallback
+   function pthread_mutex_timedlock_os
             (  Mutex   : access pthread_mutex_t;
                Timeout : timespec
             )  return int;
-   pragma External
+   pragma Import
           (  C,
-             pthread_mutex_timedlock_fallback,
+             pthread_mutex_timedlock_os,
              "pthread_mutex_timedlock"
           );
-   pragma Weak_External (pthread_mutex_timedlock_fallback);
+   pragma Weak_External (pthread_mutex_timedlock_os);
 
-   function pthread_mutex_timedlock_fallback
+   function pthread_mutex_timedlock
             (  Mutex   : access pthread_mutex_t;
                Timeout : timespec
             )  return int is
-      Result : int;
-      Now    : aliased timespec;
    begin
-      loop -- Busy waiting
-         Result := pthread_mutex_trylock (Mutex);
-         case Result is
-            when EBUSY =>
-               Result := timespec_get (Now'Access);
-               if Result = 0 then
-                  if Timeout < Now then
-                     return ETIMEDOUT;
-                  end if;
-               else
-                  return Result;
-               end if;
-            when others =>
-               return Result;
-         end case;
-         delay Busy_Wait_Interval;
-      end loop;
-   end pthread_mutex_timedlock_fallback;
+      if pthread_mutex_timedlock_os'Address = System.Null_Address then
+         declare
+            Result : int;
+            Now    : aliased timespec;
+         begin
+            loop -- Busy waiting
+               Result := pthread_mutex_trylock (Mutex);
+               case Result is
+                  when EBUSY =>
+                     Result := timespec_get (Now'Access);
+                     if Result = 0 then
+                        if Timeout < Now then
+                           return ETIMEDOUT;
+                        end if;
+                     else
+                        return Result;
+                     end if;
+                  when others =>
+                     return Result;
+               end case;
+               delay Busy_Wait_Interval;
+            end loop;
+         end;
+      else
+         return pthread_mutex_timedlock_os (Mutex, Timeout);
+      end if;
+   end pthread_mutex_timedlock;
 
-   function timespec_get_fallback
+   function pthread_threadid_np_os
+            (  thread    : pthread_t;
+               thread_id : access Unsigned_64
+            )  return int;
+   pragma Import (C, pthread_threadid_np_os, "pthread_threadid_np");
+   pragma Weak_External (pthread_threadid_np_os);
+
+   function pthread_getthreadid_np_os return int;
+   pragma Import
+          (  C,
+             pthread_getthreadid_np_os,
+             "pthread_getthreadid_np"
+          );
+   pragma Weak_External (pthread_getthreadid_np_os);
+
+   function pthread_threadid_np
+            (  thread    : pthread_t;
+               thread_id : access Unsigned_64
+            )  return int is
+   begin
+      if pthread_threadid_np_os'Address /= System.Null_Address then
+         return pthread_threadid_np_os (thread, thread_id);
+      elsif (  pthread_getthreadid_np_os'Address /= System.Null_Address
+            and then
+               thread = 0
+            )  then
+         thread_id.all := Unsigned_64 (pthread_getthreadid_np_os);
+         return 0;
+      end if;
+      Raise_Exception
+      (  Program_Error'Identity,
+         "pthread identification is unavailable"
+      );
+   end pthread_threadid_np;
+
+   function timespec_get_os
             (  TS   : access timespec;
                Base : int := TIME_UTC
             )  return int;
-   pragma External
+   pragma Import
           (  C,
-             timespec_get_fallback,
+             timespec_get_os,
              "timespec_get"
           );
-   pragma Weak_External (timespec_get_fallback);
+   pragma Weak_External (timespec_get_os);
 
-   function timespec_get_fallback
+   function timespec_get
             (  TS   : access timespec;
                Base : int := TIME_UTC
             )  return int is
-      Result : int;
-      Stamp  : aliased timeval;
    begin
-      Result := gettimeofday (Stamp'Access);
-      if Result = 0 then
-         TS.tv_sec  := Stamp.tv_sec;
-         TS.tv_nsec := long (Stamp.tv_usec) * 1000;
+      if timespec_get_os'Address = System.Null_Address then
+         declare
+            Result : int;
+            Stamp  : aliased timeval;
+         begin
+            Result := gettimeofday (Stamp'Access);
+            if Result = 0 then
+               TS.tv_sec  := Stamp.tv_sec;
+               TS.tv_nsec := long (Stamp.tv_usec) * 1000;
+            end if;
+            return Result;
+         exception
+            when others =>
+               Raise_Exception
+               (  Program_Error'Identity,
+                  (  "Invalid gettimeofday:"
+                  &  long'Image (Stamp.tv_sec)
+                  &  "s,"
+                  &  int'Image (Stamp.tv_usec)
+                  &  "us"
+               )  );
+         end;
+      else
+         return timespec_get_os (TS, Base);
       end if;
-      return Result;
-   exception
-      when others =>
-         Raise_Exception
-         (  Program_Error'Identity,
-            (  "Invalid gettimeofday:"
-            &  long'Image (Stamp.tv_sec)
-            &  "s,"
-            &  int'Image (Stamp.tv_usec)
-            &  "us"
-         )  );
-   end timespec_get_fallback;
+   end timespec_get;
 
    procedure Finalize (Lock : in out Mutex_Holder) is
       Result : int;
@@ -173,7 +227,10 @@ package body Synchronization.Pthreads is
             Seconds : constant Long_Float := Long_Float'Floor (Total);
          begin
             Result.tv_sec  := long (Seconds);
-            Result.tv_nsec := long ((Total - Seconds) * 1_000_000_000.0);
+            Result.tv_nsec := long
+                              (  Long_Float'Floor
+                                 (  (Total - Seconds) * 1_000_000_000.0
+                              )  );
          exception
             when Constraint_Error =>
                Result.tv_sec  := long'Last;

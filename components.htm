@@ -12,7 +12,7 @@
 <BODY bgcolor="#FFFFFF" link="#0000FF" vlink="#800080">
 <P align="center">
 <BIG><BIG><BIG><b>SIMPLE COMPONENTS</b></BIG></BIG><br>
-<EM>version 4.81</EM><BR>
+<EM>version 4.83</EM><BR>
 by Dmitry A. Kazakov</BIG><BR>
 (<A HREF="mailto:mailbox@dmitry-kazakov.de">mailbox@dmitry-kazakov.de</A>)<br>
 <a href="http://www.dmitry-kazakov.de"><img border="0" src="home.jpg" alt="[Home]" width="40" height="40"></a></p>
@@ -303,11 +303,11 @@ MAX! client implementation</a></td>
 		<td style="border-top-style: none; border-top-width: medium; border-bottom-style: solid; border-bottom-width: 1px" colspan="2">Source distribution (any platform)</td>
 		<td style="border-top-style: none; border-top-width: medium; border-bottom-style: solid; border-bottom-width: 1px">&nbsp;</td>
 		<td style="border-top-style: none; border-top-width: medium; border-bottom-style: solid; border-bottom-width: 1px" colspan="2">
-		<a href="http://www.dmitry-kazakov.de/ada/components_4_81.tgz">components_4_81.tgz</a>
+		<a href="http://www.dmitry-kazakov.de/ada/components_4_83.tgz">components_4_83.tgz</a>
 		(<b>tar</b> + <b>gzip</b>, Windows users may use WinZip)</td>
 		<td>&nbsp;</td>
 		<td align="center" colspan="4">
-		<a href="http://www.dmitry-kazakov.de/ada/components_4_81.tgz">
+		<a href="http://www.dmitry-kazakov.de/ada/components_4_83.tgz">
 <img src="download.jpg" align=middle alt="[Download]" width="29" height="29"></a></td>
 	</tr>
 </table>
@@ -1786,16 +1786,33 @@ Deposit_Container</a>'Class;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
   Object</b>&nbsp; : <font color="#0000FF">out</font> 
 	<a href="#Object.Archived.Deposit_Ptr">Deposit_Ptr</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; );<br>
+	<font color="#0000FF">procedure</font> Create<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Source</b> :
+	<font color="#0000FF">in out</font> Root_Stream_Type'Class;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
+	Class</b>&nbsp; : String;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>List</b>&nbsp;&nbsp; 
+	:  <a href="#Deposit_Container">
+Deposit_Container</a>'Class;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
+	Object</b> : <font color="#0000FF">out</font> 
+	<a href="#Object.Archived.Deposit_Ptr">Deposit_Ptr</a><br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; );</tt></p>
 </blockquote>
 <p>This procedure calls
 <span style="font-weight: 400"><a href="#Object.Archived.Restore">Restore</a> </span>
 for <b>Class</b> simulating a dispatching call. Name_Error is propagated if <b>
-Class</b> is not a registered object class. The string Source contains object 
+Class</b> is not a registered object class. The string <b>Source</b> contains object 
 description to be restored starting from the character <b>Source</b> (<b>Pointer</b>).
 <b>Pointer</b>&nbsp; is advanced to the first object following from the used 
 ones. The parameter <b>Object</b> accepts a pointer to the newly created object.
-</p>
+The variant with <b>Source</b> uses
+<span style="font-weight: 400"><a href="#Object.Archived.Restore_From_Stream">Restore_From_Stream</a> 
+with the stream interface. Both variants falls back to another method of 
+restoring the object if not available. In that case
+<a href="#Object.Archived.Store">Store</a> must be compatible with the method of 
+restoring.</span></p>
 <TABLE border="5" cellpadding="3" cellspacing="0">
   <CAPTION align="top">
     <I>Exceptions</I>
@@ -1914,14 +1931,25 @@ storage. </p>
 Deposit_Container</a>'Class;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Object</b>&nbsp; :
   <font color="#0000FF">out</font> <a href="#Object.Archived.Deposit_Ptr">Deposit_Ptr</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp; );<font color="#0000FF"><br>
+	<a name="Object.Archived.Restore_From_Stream"></a>type </font>
+	Restore_From_Stream<font color="#0000FF"> is access procedure<br>
+&nbsp;&nbsp;&nbsp; </font>&nbsp;(&nbsp; <b>Source</b>&nbsp; : 
+  <font color="#0000FF">in out</font> Root_Stream_Type'Class;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Class</b>&nbsp;&nbsp; : String;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>List</b>&nbsp;&nbsp;&nbsp; : 
+  <a href="#Deposit_Container">
+Deposit_Container</a>'Class;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Object</b>&nbsp; :
+  <font color="#0000FF">out</font> <a href="#Object.Archived.Deposit_Ptr">Deposit_Ptr</a><br>
 &nbsp;&nbsp;&nbsp;&nbsp; );</tt></p>
 </blockquote>
-<p>This procedure creates a new object from its string 
-representation. It parses <b>Source</b> starting from <b>Source</b> (<b>Pointer</b>).
+<p>These procedures create a new object from its string 
+representation. One variant parses <b>Source</b> starting from <b>Source</b> (<b>Pointer</b>).
 <b>Pointer</b> is then advanced to the first character following the object's 
-description in the string. The procedure has to be dispatching depending on the 
+description in the string. Another uses a stream. The procedure has to be dispatching depending on the 
 object's class, which is impossible in Ada. For this reason it is defined as an 
-access to procedure type. Each object class has to define such a function and 
+access to procedure type. Each object class has to define one of these functions and 
 register it (see <a href="#Object.Archived.Register_Class">Register_Class</a>). The parameter <b>Class</b> contains the actual 
 object class according to which dispatch to an implementation of
 <span style="font-weight: 400"><a href="#Object.Archived.Restore">Restore</a> </span>
@@ -1966,14 +1994,23 @@ indicate  errors:
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
   Object</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; : <a href="#Deposit">Deposit</a><br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp;
-  <font color="#0000FF">is abstract</font>;</tt></p>
+  <font color="#0000FF">is abstract</font>;<font color="#0000FF"><br>
+	procedure
+  </font>Store<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Destination</b> 
+  : <font color="#0000FF">in out</font> Root_Stream_Type'Class;;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
+  Object</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; : <a href="#Deposit">Deposit</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; );</tt></p>
 </blockquote>
 <p>An implementation places string describing <b>Object</b> is into <b>
 Destination</b> starting from the position specified by <b>Pointer</b>. <b>
 Pointer</b> is then advanced to the next position following the output. 
 Layout_Error is propagated when <b>Pointer</b> not in <b>Source</b>'First..<b>Source</b>'Last 
 + 1 or there is no room for output. Use_Error can be raised when <b>Object</b> is 
-wrong. See also notes about <a href="#Object.Archived.Close">Close</a>.</p>
+wrong. See also notes about <a href="#Object.Archived.Close">Close</a>. The 
+alternative variant uses a stream to store the object. The default 
+implementation falls back to the abstract variant.</p>
 
 <H4>2.1.3. Operations on backward links to objects</H4>
 <blockquote>
@@ -2155,12 +2192,20 @@ the name <b>Class</b>.</p>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
   Constructor</b> : 
 <a href="#Object.Archived.Restore">Restore</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; );<font color="#0000FF"><br>
+  procedure </font>Register_Class<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Class</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+  : String;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
+  Constructor</b> : 
+<a href="#Object.Archived.Restore_From_Stream">Restore_From_Stream</a><br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; );</tt></p>
 </blockquote>
-<p>This procedure is used to register each new class of objects. It is analogous 
-to creating a dispatching table. It is necessary to register a class to make
-<span style="font-weight: 400"><a href="#Object.Archived.Restore">Restore</a> </span>
-functions working. Nothing happens if the class is already registered and has
+<p>These procedures are used to register each new class of objects. It is analogous 
+to creating a dispatching table. It is necessary to register a class to make 
+either
+<span style="font-weight: 400"><a href="#Object.Archived.Restore">Restore</a> or
+<a href="#Object.Archived.Restore_From_Stream">Restore_From_Stream</a> </span>function working. Nothing happens if the class is already registered and has
 same constructor. Name_Error is propagated when class is registered with a 
 different constructor.</p>
 
@@ -3748,16 +3793,12 @@ specification the constant Root_Directory is used:</p>
   <p><tt>Root_Directory : <font color="#0000FF">constant</font>  <a href="#Persistent.Deposit_Handle">Deposit_Handle</a>;</tt></p>
 
 </blockquote>
-<p><a name="Persistent.Catalogue"></a>The package instantiates <a href="#Generic_Set">Generic_Set</a>
+<p><a name="Persistent.Catalogue"></a>The package instantiates <a href="#Generic_Indefinite_Set">Generic_Indefinite_Set</a>
 to obtain sets of object names.</p>
 
 <blockquote>
   <p><tt><font color="#0000FF">package </font> Catalogue<font color="#0000FF"> is<br>
-  &nbsp;&nbsp;      new </font> Generic_Set<br>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;          (&nbsp; Object_Type&nbsp;  =&gt;
-  Unbounded_String,<br>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Null_Element =&gt; Null_Unbounded_String<br>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;          );</tt></p>
+  &nbsp;&nbsp;      new </font>Generic_Indefinite_Set (String);</tt></p>
 
 </blockquote>
 <p>The following operations are defined on <a href="#Storage_Object"> Storage_Object</a>:</p>
@@ -6212,7 +6253,11 @@ check.</p>
 generated by <a href="#Object.Archived.Store"> Object.Archived.Store</a> and  internally  used
 <b>Parameters</b>, which  describe  the  dependency  list  of the object being restored.
 The procedure is allowed only within a  transaction  initiated  either  by <a href="#Persistent.Data_Bank.Seize_Read">Seize_Read</a> or
-<a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>.&nbsp;</p>
+<a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>.&nbsp;When
+<a href="#Persistent.Data_Bank.Is_Streamed">Is_Streamed</a> returns
+<font color="#800000"> <i>
+true</i></font> the implementation need not set the <b>Data</b> parameter 
+because the object will be stored and restored using its stream interface.</p>
 
 <TABLE border="5" cellpadding="3" cellspacing="0">
   <CAPTION align="top">
@@ -6409,6 +6454,18 @@ Otherwise it counts all links, direct and backward. When key does not specify  a
 <b>Storage</b>. It is allowed only within a  transaction  initiated  either  by  either  by
 <a href="#Persistent.Data_Bank.Seize_Read"> Seize_Read</a> or <a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>.&nbsp;</p>
 
+<blockquote>
+  <p><tt><font color="#0000FF">   <a name="Persistent.Data_Bank.Is_Streamed"></a>function</font> Is_Streamed<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Storage</b> : 
+	<a href="#Persistent.Data_Bank.Data_Bank_Object">Data_Bank_Object</a><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">return</font> Boolean
+  <font color="#0000FF"> is abstract</font>;</tt></p>
+
+</blockquote>
+<p>This  function  returns <i><font color="#800000">true</font></i> if the 
+stream interface should be used without intermediate serialization objects to 
+string.</p>
+
 <TABLE border="5" cellpadding="3" cellspacing="0">
   <CAPTION align="top">
     <I>Exceptions</I>
@@ -6432,7 +6489,7 @@ Otherwise it counts all links, direct and backward. When key does not specify  a
   : 
 <a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class;<br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Object</b>&nbsp;
-  : Deposit'Class<br>
+  :  <a href="#Deposit">Deposit</a>'Class<br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">is
   abstract</font>;</tt></p>
 
@@ -6467,7 +6524,7 @@ for  this  purpose.  It  is within a  transaction  initiated by <a href="#Persis
   : 
 <a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class;<br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Name</b>&nbsp;&nbsp;&nbsp;
-  : Wide_String;<br>
+  : String;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
 	Parent</b>&nbsp; : 
 <a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class <br>
@@ -6505,6 +6562,54 @@ This procedure is allowed only within a transaction initiated  by <a href="#Pers
 </TABLE>
 
 <blockquote>
+  <p><tt><font color="#0000FF">procedure</font> Restore<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Storage</b> :
+	<font color="#0000FF">in out</font>  
+<a href="#Persistent.Data_Bank.Data_Bank_Object">Data_Bank_Object</a>;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Key</b>&nbsp;&nbsp;&nbsp;&nbsp; 
+	: 
+<a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
+	Class</b>&nbsp;&nbsp; : String;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>List</b>&nbsp;&nbsp;&nbsp; 
+	: 
+<a href="#Deposit_List">Deposit_List</a>;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
+	Object</b>&nbsp; : <font color="#0000FF">out</font> Deposit_Ptr<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; );</tt></p>
+
+</blockquote>
+<p>This procedure restores object by its key. It is not used 
+<a href="#Persistent.Data_Bank.Is_Streamed">Is_Streamed</a> returns
+<font color="#800000"><i>false</i></font>. The parameter <b>Key</b> specifies 
+the object. The parameter <b>Class</b> specifies the object class. The parameter
+<b>List</b> contains the references to the objects the restored object depends 
+on. The order of the objects in the list is same as one returned in
+<a href="#Object.Archived.Get_Referents">Get_Referents</a>. The parameter <b>
+Object</b> is the result. <a href="#Persistent.Data_Bank.Seize_Read">Seize_Read</a> or
+<a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>. The implementation 
+is encouraged to throw Use_Error when called outside any transaction. The 
+default implementation propagates Use_Error.</p>
+
+<TABLE border="5" cellpadding="3" cellspacing="0">
+  <CAPTION align="top">
+    <I>Exceptions</I>
+  </CAPTION>
+  <TR>
+    <TD>  Data_Error</TD>
+    <TD>Data base error</TD>
+  </TR>
+  <TR>
+    <TD>  End_Error</TD>
+    <TD>No such object</TD>
+  </TR>
+  <TR>
+    <TD>Use_Error</TD>
+    <TD> No write transaction active (optional)</TD>
+  </TR>
+</TABLE>
+
+<blockquote>
   <p><tt><font color="#0000FF"><a name="Persistent.Data_Bank.Store"></a>function</font>
   Store<br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Storage</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
@@ -6529,7 +6634,31 @@ This procedure is allowed only within a transaction initiated  by <a href="#Pers
 <a href="#Deposit_Set">Deposit_Set</a><br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">return</font> 
 <a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class
-  <font color="#0000FF"> is abstract</font>;<br>
+  <font color="#0000FF"> is abstract</font>;<font color="#0000FF"><br>
+	function</font>
+  Store<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Storage</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  : <font color="#0000FF"> access</font>  
+<a href="#Persistent.Data_Bank.Data_Bank_Object">Data_Bank_Object</a>;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Name</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  : String;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Parent</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+	: 
+<a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Class</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  : String;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Object</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+	:  <a href="#Deposit">Deposit</a>'Class;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Parameters</b>&nbsp;&nbsp;&nbsp;&nbsp;
+  : String;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Direct_Links</b>&nbsp;&nbsp;
+  : 
+<a href="#Deposit_Set">Deposit_Set</a>;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Backward_Links</b> 
+	:
+<a href="#Deposit_Set">Deposit_Set</a><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">return</font> 
+<a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class;<br>
   <font color="#0000FF">   function</font> Store<br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Storage</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   : <font color="#0000FF"> access</font>  
@@ -6547,7 +6676,24 @@ This procedure is allowed only within a transaction initiated  by <a href="#Pers
 <a href="#Deposit_Set">Deposit_Set</a><br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">return</font> 
 <a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class
-  <font color="#0000FF"> is abstract</font>;</tt></p>
+  <font color="#0000FF"> is abstract</font>;<font color="#0000FF"><br>
+	function</font> Store<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Storage</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  : <font color="#0000FF"> access</font>  
+<a href="#Persistent.Data_Bank.Data_Bank_Object">Data_Bank_Object</a>;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Class</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  : String;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Object</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  :  <a href="#Deposit">Deposit</a>'Class;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Parameters</b>&nbsp;&nbsp;&nbsp;&nbsp;
+  : String;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Direct_Links</b>&nbsp;&nbsp;
+  : 
+<a href="#Deposit_Set">Deposit_Set</a>;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Backward_Links</b> : 
+<a href="#Deposit_Set">Deposit_Set</a><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">return</font> 
+<a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class;</tt></p>
 
 </blockquote>
 <p>These functions are used to write a persistent object. They are called internally. The parameters
@@ -6562,7 +6708,11 @@ and its parent. The name should be an unique UTF-8 encoded name. When not  speci
 <b> Class</b> and <b>  Data</b>  under  the  name <b>  Name</b>  and  corrects  a  persistent dependency table according to
 <b>Direct_Links</b> and <b> Backward_Links</b>. Note that initially written object is not referenced.
 <a href="#Persistent.Data_Bank.Store"> Store</a> is allowed only within a  transaction
-by <a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>.&nbsp;</p>
+by <a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>.&nbsp;The variant 
+with <b>Object</b> parameter is used when 
+<a href="#Persistent.Data_Bank.Is_Streamed">Is_Streamed</a> returns <i>
+<font color="#800000">true</font></i>. The object is stored using its stream 
+interface without serialization to string. </p>
 
 <TABLE border="5" cellpadding="3" cellspacing="0">
   <CAPTION align="top">
@@ -6637,7 +6787,26 @@ The procedure is allowed only within a  transaction  by <a href="#Persistent.Dat
 	:
 <a href="#Deposit_Set">Deposit_Set</a><br>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">is
-  abstract</font>;</tt></p>
+  abstract</font>;<br>
+	<font color="#0000FF">procedure</font> Update<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Storage</b> :
+	<font color="#0000FF">in out</font> Data_Bank_Object;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Key</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  : 
+<a href="#Persistent.Data_Bank.Persistent_Key">Persistent_Key</a>'Class;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Class</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  : String;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Object</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+	:  <a href="#Deposit">Deposit</a>'Class;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Parameters</b>&nbsp;&nbsp;&nbsp;&nbsp;
+  : String;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Direct_Links</b>&nbsp;&nbsp;
+  : 
+<a href="#Deposit_Set">Deposit_Set</a>;<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Backward_Links</b> 
+	:
+<a href="#Deposit_Set">Deposit_Set</a><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; );</tt></p>
 
 </blockquote>
 <p>This  procedure is used to update a modified persistent object. It is called   internally.   The   parameter
@@ -6647,7 +6816,11 @@ parameter <b>Class</b>. <b> Parameters</b> is used internally  to  store  additi
 <b> Backward_Links</b> are  same  as  in <a href="#Persistent.Data_Bank.Store"> Store</a>.
 An  implementation would normally update <b> Class</b> and <b> Data</b> in the
 object's record and correct  persistent  dependency  table. <a href="#Persistent.Data_Bank.Update">Update</a>
-is allowed only within a  transaction  by <a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>.&nbsp;</p>
+is allowed only within a  transaction  by <a href="#Persistent.Data_Bank.Seize_Write">Seize_Write</a>.&nbsp;The 
+variant with <b>Object</b> parameter is used when 
+<a href="#Persistent.Data_Bank.Is_Streamed">Is_Streamed</a> returns <i>
+<font color="#800000">true</font></i>. The object is stored using its stream 
+interface without serialization to string.</p>
 
 <TABLE border="5" cellpadding="3" cellspacing="0">
   <CAPTION align="top">
@@ -6900,7 +7073,7 @@ Deposit_Container</a>'Class;<br>
   &nbsp;&nbsp; Proxy.Key&nbsp;&nbsp;&nbsp;&nbsp; := Storage_Key (Reference.Key.<font color="#0000FF">all</font>);<br>
   <font color="#008000"><i>&nbsp;&nbsp; </i></font><i>... </i><font color="#008000"><i>--
   restoring the rest of Proxy_Object as necessary</i></font><br>
-  <font color="#0000FF">   end</font> Restore;</tt></p>
+  <font color="#0000FF">   end</font>ore;</tt></p>
 
 </blockquote>
 
@@ -29251,6 +29424,12 @@ propagate out of <a href="#Parsers.Generic_Lexer.Parse">Parse</a>.</li>
 </ul>
 <p><u><b>Primitive operations having an implementation</b></u>:</p>
 <blockquote>
+<p><tt><font color="#0000FF">function</font> Get_Arguments_Count (<b>Context</b> : <font color="#0000FF">in out</font> 
+<a href="#Parsers.Generic_Token.Generic_Token_Lexer.Lexer">Lexer</a>)
+<font color="#0000FF">return</font> Natural;</tt></p>
+</blockquote>
+<p>This function returns number of arguments on the stack.</p>
+<blockquote>
 <p><tt><font color="#0000FF"><a name="Parsers.Generic_Lexer.Mark"></a>procedure</font> 
 Mark (<b>Context</b> : <font color="#0000FF">in out</font> 
 <a href="#Parsers.Generic_Token.Generic_Token_Lexer.Lexer">Lexer</a>);</tt></p>
@@ -30441,8 +30620,13 @@ Argument_Type;</tt></p>
 <p>The abstract base type of argument stacks. An implementation should provide 
 the following abstract subprograms:</p>
 <blockquote>
+<p><tt><font color="#0000FF">function</font> Get_Depth (<b>Container</b> : Stack)
+<font color="#0000FF">return</font> Natural <font color="#0000FF">is abstract</font>;</tt></p>
+</blockquote>
+<p>This function returns number of items available on the stack.</p>
+<blockquote>
 <p><tt><font color="#0000FF">function</font> Is_Empty (<b>Container</b> : Stack)
-<font color="#0000FF">return</font> Boolean;</tt></p>
+<font color="#0000FF">return</font> Boolean <font color="#0000FF">is abstract</font>;</tt></p>
 </blockquote>
 <p>This function returns <font color="#800000"><i>true</i></font> if the current 
 stack fragment is empty.</p>
@@ -30885,7 +31069,80 @@ its first allocated node or any other pool object allocated before it. Tree_Pool
 access discriminant 
 is the stack storage pool used for this.</p>
 <p>Nodes have the primitive operation 
-Image used for dumping a parsing tree. The following concrete types are derived
+Image used for dumping a parsing tree.</p>
+<blockquote>
+<p><tt><font color="#0000FF"><a name="Parsers.Generic_Ada_Parser.Equal"></a>
+function</font> Equal<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Left</b>&nbsp; : 
+<a href="#Parsers.Generic_Ada_Parser.Node">Node</a>;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Right</b> 
+: 
+<a href="#Parsers.Generic_Ada_Parser.Node">Node</a>'Class;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Mode</b>&nbsp; 
+: <a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a> := 
+Node_Equivalence'Last<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">
+return</font> Boolean <font color="#0000FF">is abstract</font>;</tt></p>
+</blockquote>
+<p>This function compares tree node. The result is <font color="#800000"><i>true</i></font> 
+if nodes are equivalent. The comparison mode is</p>
+<blockquote>
+<p><tt><font color="#0000FF">
+<a name="Parsers.Generic_Ada_Parser.Node_Equivalence"></a>type</font> 
+Node_Equivalence <font color="#0000FF">is mod</font> <font color="#800000">2</font>**<font color="#800000">4</font>;<br>
+Case_Insensitive&nbsp;&nbsp;&nbsp;&nbsp; : <font color="#0000FF">constant</font> 
+<a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a> := <font color="#800000">2</font>**<font color="#800000">0</font>;<br>
+Location_Independent : <font color="#0000FF">constant</font> <a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a> :=
+<font color="#800000">2</font>**<font color="#800000">1</font>;<br>
+Source_Independent&nbsp;&nbsp; : <font color="#0000FF">constant</font> <a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a> :=
+<font color="#800000">2</font>**<font color="#800000">2</font>;<br>
+Follow_Links&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; :
+<font color="#0000FF">constant</font> <a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a> := <font color="#800000">
+2</font>**<font color="#800000">3</font>;</tt></p>
+</blockquote>
+<p>Here:</p>
+<ul>
+	<li><i>Case_Insensitive</i>&nbsp; if set then identifiers are compared 
+	case-insensitively;</li>
+	<li><i>Location_Independent</i> if set then source locations are ignored;</li>
+	<li><i>Source_Independent</i> if the source file description are ignored;</li>
+	<li><i>Follow_Links</i> if set then internal links between nodes are 
+	followed and targets compared.</li>
+</ul>
+<blockquote>
+<p><tt><font color="#0000FF"><a name="Parsers.Generic_Ada_Parser.Put"></a>
+procedure </font>Put<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Destination</b> 
+: <font color="#0000FF">in out </font>String;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>
+Pointer</b>&nbsp;&nbsp;&nbsp;&nbsp; : <font color="#0000FF">in out</font> 
+Integer;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Item</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+: 
+<a href="#Parsers.Generic_Ada_Parser.Node">Node</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp;
+<font color="#0000FF">is abstract</font>;</tt></p>
+</blockquote>
+<p>This procedure outputs node into a string. <b>Destination</b> is the the 
+string. <b>Destination</b> (<b>Pointer</b>) is the position where to place the 
+output. <b>Pointer</b> is advanced after successful output. Layout_Error is 
+propagated when <b>Pointer</b> is not in the range <b>Destination</b>'First..<b>Destination</b>'Last 
++ 1 or there is no room for output.</p>
+<blockquote>
+<p><tt><font color="#0000FF">function </font>Image<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Item</b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+: 
+<a href="#Parsers.Generic_Ada_Parser.Node">Node</a>'Class;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Max_Length</b> 
+: Output_Length := Output_Length'Last<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">
+return </font>String;</tt></p>
+</blockquote>
+<p>This procedure outputs node into a string and returns the string. The 
+parameter <b>Max_Length</b> is the maximum length of output. If the output 
+exceeds this limit it is truncated in before the end and ellipsis are placed 
+instead of the truncated part.</p>
+<p>The following concrete types are derived
 from <a href="#Parsers.Generic_Ada_Parser.Node">Node</a>:</p>
 <TABLE border="5" cellpadding="3" cellspacing="0">
   <TR>
@@ -30980,7 +31237,27 @@ Universal_Real are.</p>
 <p><tt><font color="#0000FF"><a name="Parsers.Generic_Ada_Parser.Argument_List">
 </a>type </font>Argument_List<font color="#0000FF"> is array </font>(Positive
 <font color="#0000FF">range</font> &lt;&gt;)<font color="#0000FF"> of </font> <a href="#Parsers.Generic_Token.Argument_Token">Argument_Token</a>;</tt></p>
+<p><tt><font color="#0000FF">function</font> Equal<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Left</b>&nbsp; : <a href="#Parsers.Generic_Token.Argument_Token">Argument_Token</a>;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Right</b> 
+: <a href="#Parsers.Generic_Token.Argument_Token">Argument_Token</a>;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Mode</b>&nbsp; 
+: <a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a> := 
+<a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a>'Last<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">
+return</font> Boolean;<font color="#0000FF"><br>
+function</font> Equal<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (&nbsp; <b>Left</b>&nbsp; :
+<a href="#Parsers.Generic_Ada_Parser.Argument_List">Argument_List</a>;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Right</b> 
+: <a href="#Parsers.Generic_Ada_Parser.Argument_List">Argument_List</a>;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>Mode</b>&nbsp; 
+: <a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a> := 
+<a href="#Parsers.Generic_Ada_Parser.Node_Equivalence">Node_Equivalence</a>'Last<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )&nbsp; <font color="#0000FF">
+return</font> Boolean;</tt></p>
 </blockquote>
+<p>These function compare argument and lists of.</p>
 <p>Other types declared in the package represent basic Ada constructs subtype 
 mark and subtype indication ARM
 <a href="http://ada-auth.org/standards/22rm/html/RM-3-2-2.html">3.2.2</a>.</p>
@@ -31020,18 +31297,17 @@ Attribute</i> is the attribute applied to the name.</p>
 	<font color="#008000">-- X'Range<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ...&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
 	-- Other attributes in alphabetic order </font><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Access_Attribute, Adjacent_Attribute,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Address_Attribute, Aft,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Access_Attribute,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Adjacent_Attribute,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Address_Attribute,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Aft,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Alignment_Attribute,<br>
 	<font color="#0000FF">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
 	...<br>
-&nbsp;&nbsp;&nbsp;&nbsp; </font>&nbsp;&nbsp; Wide_Image_Attribute, 
-	Wide_Value_Attribute,<br>
+&nbsp;&nbsp;&nbsp;&nbsp; </font>&nbsp;&nbsp; Wide_Image_Attribute,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Wide_Value_Attribute,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Wide_Wide_Image_Attribute, 
 	Wide_Wide_Value_Attribute,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Wide_Wide_Width_Attribute, 
 	Wide_Width_Attribute,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Width_Attribute, Write_Attribute<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Width_Attribute,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Write_Attribute<br>
 &nbsp;&nbsp;&nbsp;&nbsp; );<br>
 	<font color="#0000FF">subtype</font> Constraint_Attribute
 	<font color="#0000FF">is</font>
@@ -75892,6 +76168,33 @@ The following versions were tested with the compilers:</i>
 <ul>
 	<li><i>GtkAda 3.14.15</i></li>
 	<li><i>GtkAda April 5, 2022 (GTK 3.24.33)</i></li>
+</ul>
+<P>Changes (30 November 2026) to the version 4.81:</p>
+<ul>
+	<li>Stream interface was added to persistent objects to allow bulk 
+	operations. The affected packages are Object.Archived and 
+	Persistent.Data_Bank;</li>
+	<li>The implementation of Persistent.Single_File was changed to utilize 
+	stream object interface;</li>
+	<li>Code cleanup in Parsers.Generic_Ada_Parser,Put;</li>
+	<li>Bug fix in Julia bindings (checking that all entry points of the library 
+	were found);</li>
+	<li>Optimization of parallel Karatsuba multiplication in 
+	Unbounded_Unsigneds.Parallel (missing zero check added).</li>
+</ul>
+<P>Changes (4 August 2026) to the version 4.81:</p>
+<ul>
+	<li>Bug fix in Synchronization.Windows.Milliseconds that caused dropping 
+	seconds fraction;</li>
+	<li>Bug fix in Synchronization.Pthreads and Synchronization.Linux constants;</li>
+	<li>FreeBSD compatibility fixes (thanks to Rod Kay);</li>
+	<li>Equality test was added to Ada expression nodes and arguments (Parsers.Generic_Ada_Parser);</li>
+	<li>The function Get_Depth was added to Parsers.Generic_Argument;</li>
+	<li>The function Get_Arguments_Count was added to Parsers.Generic_Lexer;</li>
+	<li>The name of Parsers.Multiline_Source.Empty was changed to 
+	Empty_Location;</li>
+	<li>Ada expression parser performs NFKC check on identifiers. The Malformed 
+	field is set to true if the check fails (see ARM 2.3(4.b/5).</li>
 </ul>
 <P>Changes (2 July 2026) to the version 4.80:</p>
 <ul>

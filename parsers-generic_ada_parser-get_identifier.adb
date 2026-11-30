@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser.                 Luebeck            --
 --        Get_Identifier                           Winter, 2025       --
 --  Separate body implementation                                      --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -25,6 +25,9 @@
 --  executable file might be covered by the GNU Public License.       --
 --____________________________________________________________________--
 
+with Strings_Edit.UTF8.NFKD_Quick_Check;
+with Strings_Edit.UTF8.Normalization;
+
 separate (Parsers.Generic_Ada_Parser) 
    procedure Get_Identifier
              (  Context  : in out Ada_Expression;
@@ -33,6 +36,8 @@ separate (Parsers.Generic_Ada_Parser)
                 Pointer  : Integer;
                 Argument : out Tokens.Argument_Token
              )  is
+   use Strings_Edit.UTF8.Normalization;
+
    Index     : Integer := Pointer;
    Start     : Integer;
    Malformed : Boolean := False;
@@ -45,6 +50,7 @@ begin
       case Category (Symbol) is
          when Mn | Mc | Nd | Cf | Letter | Nl =>
             Underline := False;
+            Malformed := Malformed or NFKD_Quick_Check (Symbol) /= Yes;
          when Pc =>
             Malformed := Malformed or Underline;
             Underline := True;

@@ -3,7 +3,7 @@
 --     Synchronization.Windows                     Luebeck            --
 --  Implementation                                 Spring, 2018       --
 --                                                           --
---                                Last revision :  11:48 10 Aug 2025  --
+--                                Last revision :  22:38 06 Jul 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -38,7 +38,7 @@ package body Synchronization.Windows is
       elsif Value >= Last then
          return INFINITE;
       else
-         return DWORD (Value) * 1000;
+         return DWORD (Value * 1000.0);
       end if;
    end Milliseconds;
 

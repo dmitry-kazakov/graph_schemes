@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser                  Luebeck            --
 --  Implementation                                 Winter, 2004       --
 --                                                                    --
---                                Last revision :  15:25 02 Jul 2026  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -45,6 +45,23 @@ with Strings_Edit.UTF8.Categorization;
 use  Strings_Edit.UTF8.Categorization;
 
 package body Parsers.Generic_Ada_Parser is
+
+   --  function Inequal return Boolean is
+   --     procedure Call_Stack is
+   --        use Ada.Text_IO, GNAT.Traceback, GNAT.Traceback.Symbolic;
+   --        TB : Tracebacks_Array (1..1_000); Len : Natural;
+   --     begin
+   --        Call_Chain (TB, Len);
+   --        Put_Line (Symbolic_Traceback (TB (1..Len)));
+   --     end Call_Stack;
+   --  begin
+   --     Call_Stack;
+   --     raise Constraint_Error;
+   --     return False;
+   --  end Inequal;
+
+   Inequal : constant Boolean := False;
+
    use Sources;
    use Tokens.Arguments;
 
@@ -54,7 +71,9 @@ package body Parsers.Generic_Ada_Parser is
    Operators      : Operator_Tables.Dictionary;
    Reserved_Words : Reserved_Words_Tables.Dictionary;
 
-   Logical_Priority : constant := 1;
+   Logical_Priority    : constant := 1;
+   Identifier_Expected : constant String :=
+                                  "An identifier is expected at ";
 
    type Node_Ref is access all Node'Class;
    function Ref is new Ada.Unchecked_Conversion (Node_Ptr, Node_Ref);
@@ -288,6 +307,767 @@ package body Parsers.Generic_Ada_Parser is
          J := J + 1;
       end loop;
    end Compare;
+
+   function Create
+            (  Item : Unbounded_Integer;
+               Pool : access Root_Storage_Pool'Class
+            )  return Node_Ptr is
+      type Arena_Ptr is access Universal_Integer;
+      for Arena_Ptr'Storage_Pool use Pool.all;
+      Ptr : constant Arena_Ptr :=
+            new Universal_Integer'
+                (  Negative => Is_Negative (Item),
+                   Data     => Store (Pool, Get_Mantissa (Item)),
+                   Value    => null
+                );
+   begin
+      return Ptr.all'Unchecked_Access;
+   end Create;
+
+   function Create
+            (  Item : Unbounded_Rational;
+               Pool : access Root_Storage_Pool'Class
+            )  return Node_Ptr is
+      type Arena_Ptr is access Universal_Real;
+      for Arena_Ptr'Storage_Pool use Pool.all;
+      Ptr : constant Arena_Ptr :=
+            new Universal_Real'
+                (  Negative    => Is_Negative (Item),
+                   Numerator   => Store (Pool, Get_Numerator (Item)),
+                   Denominator => Store (Pool, Get_Denominator (Item)),
+                   Value       => null
+                );
+   begin
+      return Ptr.all'Unchecked_Access;
+   end Create;
+
+   function Equal
+            (  Left  : Argument_List;
+               Right : Argument_List;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left'Length /= Right'Length then
+         return Inequal;
+      end if;
+      for Index in Left'Range loop
+         if not Equal
+                (  Left (Index),
+                   Right (Index - Left'First + Right'First),
+                   Mode
+                )  then
+            return Inequal;
+         end if;
+      end loop;
+      return True;
+   end Equal;
+
+   function Equal
+            (  Left  : Argument_Token;
+               Right : Argument_Token;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      return
+      (  (  0 = (Mode and Location_Independent)
+         or else
+            Left.Location = Right.Location
+         )
+      and then
+         Equal (Left.Value.all, Right.Value.all, Mode)
+      );
+   end Equal;
+
+   function Equal
+            (  Left  : Array_Type_Definition;
+               Right : Array_Type_Definition;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      return Equal (Left.Component, Right.Component, Mode) and then
+             Equal (Left.Indices,   Right.Indices,   Mode);
+   end Equal;
+
+   function Equal
+            (  Left  : Aspect_Specification_Item;
+               Right : Aspect_Specification_Item;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left.Mode /= Right.Mode then
+         return Inequal;
+      elsif Left.Elements_Count /= Right.Elements_Count then
+         return Inequal;
+      elsif not Equal (Left.Mark, Right.Mark, Mode) then
+         return Inequal;
+      end if;
+      case Left.Mode is
+         when Value_Designator =>
+            return Equal (Left.Value, Right.Value, Mode);
+         when No_Designator          |
+              Null_Designator        |
+              Unspecified_Designator =>
+            return True;
+         when Global_Designator =>
+            return Equal
+                   (  Left.Designator.all,
+                      Right.Designator.all,
+                      Mode
+                   );
+         when Global_Aspect_Elements_List_Designator =>
+            for Index in Left.List'Range loop
+               if not Equal
+                      (  Left  => Left.List (Index).all,
+                         Right => Right.List
+                                  (  Index
+                                  -  Left.List'First
+                                  +  Right.List'First
+                                  ) .all,
+                         Mode  => Mode
+                      )  then
+                  return Inequal;
+               end if;
+            end loop;
+            return True;
+      end case;
+   end Equal;
+
+   function Equal
+            (  Left  : Aspect_Items_Array;
+               Right : Aspect_Items_Array;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left'Length /= Right'Length then
+         return Inequal;
+      end if;
+      for Index in Left'Range loop
+         if not Equal
+                (  Left (Index).all,
+                   Right (Index - Left'First + Right'First).all,
+                   Mode
+                )  then
+            return Inequal;
+         end if;
+      end loop;
+      return True;
+   end Equal;
+
+   function Equal
+            (  Left  : Box_Choice;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      return Right in Box_Choice;
+   end Equal;
+
+   function Equal
+            (  Left  : Case_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+      function Equal (Left, Right : Case_Alternative) return Boolean is
+      begin
+         return Equal (Left.Value, Right.Value, Mode) and then
+                Equal (Left.Choice.all, Right.Choice.all, Mode);
+      end Equal;
+   begin
+      if Right not in Case_Expression then
+         return Inequal;
+      end if;
+      declare
+         Other : Case_Expression renames Case_Expression (Right);
+      begin
+         if Left.Count /= Other.Count then
+            return Inequal;
+         elsif Left.Has_Others /= Other.Has_Others then
+            return Inequal;
+         elsif Left.Has_Others then
+            if not Equal
+                   (  Left.Others_Alternative,
+                      Other.Others_Alternative,
+                      Mode
+                   )  then
+               return Inequal;
+            elsif not Equal (Left.Selector, Other.Selector, Mode) then
+               return Inequal;
+            end if;
+         end if;
+         for Index in Left.Alternatives'Range loop
+            if not Equal
+                   (  Left.Alternatives (Index),
+                      Other.Alternatives (Index)
+                   )  then
+               return Inequal;
+            end if;
+         end loop;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Character_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Character_Literal then
+         return Inequal;
+      end if;
+      declare
+         Other : Character_Literal renames Character_Literal (Right);
+      begin
+         if Left.Malformed /= Other.Malformed then
+            return Inequal;
+         elsif Left.Value /= Other.Value then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Declare_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+      function Equal (Left, Right : Declare_Token) return Boolean is
+      begin
+         if 0 = (Mode and Location_Independent) then
+            if Left.Location /= Right.Location then
+               return Inequal;
+            end if;
+         end if;
+         return Equal (Left.Value.all, Right.Value.all, Mode);
+      end Equal;
+   begin
+      if Right not in Declare_Expression then
+         return Inequal;
+      end if;
+      declare
+         Other : Declare_Expression renames Declare_Expression (Right);
+      begin
+         if Left.Count /= Other.Count then
+            return Inequal;
+         elsif not Equal (Left.Expression, Other.Expression, Mode) then
+            return Inequal;
+         end if;
+         for Index in Left.Items'Range loop
+            if not Equal (Left.Items (Index), Other.Items (Index)) then
+               return Inequal;
+            end if;
+         end loop;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Declare_Object_Item;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Declare_Object_Item then
+         return Inequal;
+      end if;
+      declare
+         Other : Declare_Object_Item renames
+                 Declare_Object_Item (Right);
+      begin
+         if Left.Array_Object /= Other.Array_Object then
+            return Inequal;
+         elsif not Equal (Left.Aspects, Other.Aspects, Mode) then
+            return Inequal;
+         elsif not Equal (Left.Value, Other.Value, Mode) then
+            return Inequal;
+         elsif not Equal (Left.Names, Other.Names, Mode) then
+            return Inequal;
+         end if;
+         if Left.Array_Object then
+            return Equal
+                   (  Left.Definition.all,
+                      Other.Definition.all,
+                      Mode
+                   );
+         else
+            return Equal (Left.Object, Other.Object, Mode);
+         end if;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Declare_Renaming_Item;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Declare_Renaming_Item then
+         return Inequal;
+      end if;
+      declare
+         Other : Declare_Renaming_Item renames
+                 Declare_Renaming_Item (Right);
+      begin
+         if Left.Has_Mark /= Other.Has_Mark then
+            return Inequal;
+         elsif not Equal (Left.Aspects, Other.Aspects, Mode) then
+            return Inequal;
+         elsif not Equal (Left.Name, Other.Name, Mode) then
+            return Inequal;
+         elsif not Equal (Left.Object, Other.Object, Mode) then
+            return Inequal;
+         end if;
+         return not Left.Has_Mark or else
+                Equal (Left.Mark, Other.Mark, Mode);
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Expression then
+         return Inequal;
+      end if;
+      declare
+         Other : Expression renames Expression (Right);
+      begin
+         if Left.Count /= Other.Count then
+            return Inequal;
+         elsif Left.Operation /= Other.Operation then
+            return Inequal;
+         end if;
+         return Equal (Left.Operands, Other.Operands, Mode);
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : For_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in For_Expression then
+         return Inequal;
+      end if;
+      declare
+         Other : For_Expression renames For_Expression (Right);
+      begin
+         if Left.Options /= Other.Options then
+            return Inequal;
+         elsif Left.Qualifier /= Other.Qualifier then
+            return Inequal;
+         elsif not Equal (Left.Identifier, Other.Identifier, Mode) then
+            return Inequal;
+         elsif 0 /= (For_Range and Left.Options) and then
+               not Equal (Left.Range_Type, Other.Range_Type, Mode) then
+            return Inequal;
+         elsif not Equal (Left.Expression, Other.Expression, Mode) then
+            return Inequal;
+         elsif 0 /= (For_Condition and Left.Options) and then
+               not Equal (Left.Condition, Other.Condition, Mode) then
+            return Inequal;
+         elsif 0 /= (For_Key and Left.Options) and then
+               not Equal (Left.Key, Other.Key, Mode) then
+            return Inequal;
+         elsif 0 /= (For_Chunk and Left.Options) and then
+               not Equal (Left.Chunk, Other.Chunk, Mode) then
+            return Inequal;
+         elsif not Equal (Left.Aspects, Other.Aspects, Mode) then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Global_Aspect_Element;
+               Right : Global_Aspect_Element;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left.Kind_Of /= Right.Kind_Of then
+         return Inequal;
+      elsif Left.Mode /= Right.Mode then
+         return Inequal;
+      elsif Left.Extended /= Right.Extended then
+         return Inequal;
+      elsif Left.Names_Count /= Right.Names_Count then
+         return Inequal;
+      end if;
+      return Left.Kind_Of /= Global_Name_Designator_Mode or else
+             Equal (Left.List, Right.List, Mode);
+   end Equal;
+
+   function Equal
+            (  Left  : Guarded_List;
+               Right : Guarded_List;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+      function Equal (Left, Right : Alternative_Pair) return Boolean is
+      begin
+         return Equal (Left.Guard, Right.Guard, Mode) and then
+                Equal (Left.Value, Right.Value, Mode);
+      end Equal;
+   begin
+      if Left'Length /= Right'Length then
+         return Inequal;
+      end if;
+      for Index in Left'Range loop
+         if not Equal
+                (  Left (Index),
+                   Right (Index - Left'First + Right'First)
+                )  then
+            return Inequal;
+         end if;
+      end loop;
+      return True;
+   end Equal;
+
+   function Equal
+            (  Left  : Identifier;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Identifier then
+         return Inequal;
+      end if;
+      declare
+         Other : Identifier renames Identifier (Right);
+      begin
+         if 0 = (Mode and Case_Insensitive) then
+            if Left.Malformed /= Other.Malformed then
+               return Inequal;
+            elsif Left.Value /= Other.Value then
+               return Inequal;
+            end if;
+         else
+            if Left.Malformed /= Other.Malformed then
+               return Inequal;
+            elsif Compare (Left.Value, Other.Value) /= Equal then
+               return Inequal;
+            end if;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : If_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in If_Expression then
+         return Inequal;
+      end if;
+      declare
+         Other : If_Expression renames If_Expression (Right);
+      begin
+         if Left.Count /= Other.Count then
+            return Inequal;
+         elsif Left.Has_Else /= Other.Has_Else then
+            return Inequal;
+         elsif not Equal
+                   (  Left.Alternatives,
+                      Other.Alternatives,
+                      Mode
+                   )  then
+            return Inequal;
+         end if;
+         return not Left.Has_Else or else
+                Equal
+                (  Left.Else_Alternative,
+                   Other.Else_Alternative,
+                   Mode
+                );
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Integer_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Integer_Literal then
+         return Inequal;
+      end if;
+      declare
+         Other : Integer_Literal renames Integer_Literal (Right);
+      begin
+         if Left.Malformed /= Other.Malformed then
+            return Inequal;
+         elsif Left.Base /= Other.Base then
+            return Inequal;
+         elsif Left.Exponent /= Other.Exponent then
+            return Inequal;
+         elsif Left.Value /= Other.Value then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Mark;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Mark then
+         return Inequal;
+      end if;
+      return True;
+   end Equal;
+
+   function Equal
+            (  Left  : Null_Aggregate;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Null_Aggregate then
+         return Inequal;
+      end if;
+      return True;
+   end Equal;
+
+   function Equal
+            (  Left  : Raise_Expression;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Raise_Expression then
+         return Inequal;
+      end if;
+      declare
+         Other : Raise_Expression renames Raise_Expression (Right);
+      begin
+         if not Equal (Left.Name, Other.Name, Mode) then
+            return Inequal;
+         elsif Left.Has_Message /= Other.Has_Message then
+            return Inequal;
+         elsif Left.Has_Message then
+            if not Equal (Left.Name, Other.Name, Mode) then
+               return Inequal;
+            end if;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Real_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Real_Literal then
+         return Inequal;
+      end if;
+      declare
+         Other : Real_Literal renames Real_Literal (Right);
+      begin
+         if Left.Malformed /= Other.Malformed then
+            return Inequal;
+         elsif Left.Base /= Other.Base then
+            return Inequal;
+         elsif Left.Exponent /= Other.Exponent then
+            return Inequal;
+         elsif Left.Value /= Other.Value then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : String_Literal;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in String_Literal then
+         return Inequal;
+      end if;
+      declare
+         Other : String_Literal renames String_Literal (Right);
+      begin
+         if Left.Malformed /= Other.Malformed then
+            return Inequal;
+         elsif Left.Value /= Other.Value then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Subtype_Constraint;
+               Right : Subtype_Constraint;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left.Mode /= Right.Mode then
+         return Inequal;
+      end if;
+      case Left.Mode is
+         when No_Constraint =>
+            return True;
+         when Fixed_Point_Constraint =>
+            return Equal
+                   (  Left.Delta_Constraint,
+                      Right.Delta_Constraint,
+                      Mode
+                   );
+         when Floating_Point_Constraint =>
+            return Equal
+                   (  Left.Digits_Constraint,
+                      Right.Digits_Constraint,
+                      Mode
+                   );
+         when Index_Constraint | Discriminant_Constraint =>
+            return Equal
+                   (  Left.Constraint,
+                      Right.Constraint,
+                      Mode
+                   );
+      end case;
+   end Equal;
+
+   function Equal
+            (  Left  : Subtype_Indication;
+               Right : Subtype_Indication;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left.Mode /= Right.Mode then
+         return Inequal;
+      elsif Left.Not_Null /= Right.Not_Null then
+         return Inequal;
+      elsif not Equal (Left.Mark, Right.Mark, Mode) then
+         return Inequal;
+      elsif not Equal (Left.Constraint, Right.Constraint, Mode) then
+         return Inequal;
+      end if;
+      return Left.Mode /= Subtype_Range_Mode or else
+             Equal
+             (  Left.Range_Constraint,
+                Right.Range_Constraint,
+                Mode
+             );
+   end Equal;
+
+   function Equal
+            (  Left  : Subtype_Indication_Array;
+               Right : Subtype_Indication_Array;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left'Length /= Right'Length then
+         return Inequal;
+      end if;
+      for Index in Left'Range loop
+         if not Equal
+                (  Left (Index),
+                   Right (Index - Left'First + Right'First),
+                   Mode
+                )  then
+            return Inequal;
+         end if;
+      end loop;
+      return True;
+   end Equal;
+
+   function Equal
+            (  Left  : Subtype_Mark;
+               Right : Subtype_Mark;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Left.Attribute /= Right.Attribute then
+         return Inequal;
+      elsif not Equal (Left.Name, Right.Name, Mode) then
+         return Inequal;
+      end if;
+      return Left.Attribute /= Dimension_Range_Attribute or else
+             Equal (Left.Dimension, Right.Dimension, Mode);
+   end Equal;
+
+   function Equal
+            (  Left  : Target_Name;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Target_Name then
+         return Inequal;
+      end if;
+      return True;
+   end Equal;
+
+   function Equal
+            (  Left  : Universal_Boolean;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Universal_Boolean then
+         return Inequal;
+      end if;
+      declare
+         Other : Universal_Boolean renames Universal_Boolean (Right);
+      begin
+         if Left.Value /= Other.Value then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Universal_Integer;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Universal_Integer then
+         return Inequal;
+      end if;
+      declare
+         Other : Universal_Integer renames Universal_Integer (Right);
+      begin
+         if Get_Value (Left) /= Get_Value (Other) then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
+
+   function Equal
+            (  Left  : Universal_Real;
+               Right : Node'Class;
+               Mode  : Node_Equivalence := Node_Equivalence'Last
+            )  return Boolean is
+   begin
+      if Right not in Universal_Real then
+         return Inequal;
+      end if;
+      declare
+         Other : Universal_Real renames Universal_Real (Right);
+      begin
+         if Get_Value (Left) /= Get_Value (Other) then
+            return Inequal;
+         end if;
+         return True;
+      end;
+   end Equal;
 
    procedure Free (Item : Tokens.Argument_Token) is
       Tail : Node'Class renames Item.Value.all;
@@ -562,15 +1342,15 @@ package body Parsers.Generic_Ada_Parser is
          return True;
    end Check_Matched;
 
-   function Inequal (Left, Right : Unbounded_Integer) return Boolean is
+   function Differ (Left, Right : Unbounded_Integer) return Boolean is
    begin
       return Left /= Right;
-   end Inequal;
+   end Differ;
 
-   function Inequal (Left, Right : Unbounded_Rational) return Boolean is
+   function Differ (Left, Right : Unbounded_Rational) return Boolean is
    begin
       return Left /= Right;
-   end Inequal;
+   end Differ;
 
    function Fold_Abs is new Generic_Unary_Folder
                             (  Unbounded_Integers."abs",
@@ -622,7 +1402,7 @@ package body Parsers.Generic_Ada_Parser is
                                Real_Op     => Unbounded_Rationals."*",
                                Real_Rev_Op => Unbounded_Rationals."*"
                             );
-   function Fold_NE is new Generic_Logical_Folder (Inequal, Inequal);
+   function Fold_NE is new Generic_Logical_Folder (Differ, Differ);
    function Fold_Or is new Generic_Boolean_Folder ("or", True, False);
    function Fold_Plus is new Generic_Unary_Folder
                              (  Unbounded_Integers."+",
@@ -725,44 +1505,44 @@ package body Parsers.Generic_Ada_Parser is
                                     Operation.Location
                                  ),
                               Count     => 1,
-                              Right     => Priority_Type'Last
+                              Right     => Priorities'Last
                      )     );
                      return Tail.Operands (Tail.Operands'First);
                   end if;
                end;
             end if;
          end;
-      elsif Operation.Operation = Attribute and then
-            List'Length = 2                     then
-         --
-         -- Reducing Value'(...) to '(Value,...)
-         --
-         declare
-            Second : constant Node_Ptr := List (List'Last).Value;
-         begin
-            if Second.all in Expression then
-               declare
-                  Tail : Expression renames
-                         Expression (Second.all);
-               begin
-                  if Tail.Operation = Left_Bracket then
-                     declare
-                        Result : constant Arena_Ptr :=
-                           new Expression (Tail.Count + 1, Attribute);
-                        This   : Expression renames Result.all;
-                     begin
-                        This.Location  := Operation.Location;
-                        This.Operands (1) := List (List'First);
-                        This.Operands (2..This.Count) := Tail.Operands;
-                        return
-                        (  This'Unchecked_Access,
-                           Operation.Location & Link (List)
-                        );
-                     end;
-                  end if;
-               end;
-            end if;
-         end;
+      --  elsif Operation.Operation = Attribute and then
+      --        List'Length = 2                     then
+      --     --
+      --     -- Reducing Value'(...) to '(Value,...)
+      --     --
+      --     declare
+      --        Second : constant Node_Ptr := List (List'Last).Value;
+      --     begin
+      --        if Second.all in Expression then
+      --           declare
+      --              Tail : Expression renames
+      --                     Expression (Second.all);
+      --           begin
+      --              if Tail.Operation = Left_Bracket then
+      --                 declare
+      --                    Result : constant Arena_Ptr :=
+      --                       new Expression (Tail.Count + 1, Attribute);
+      --                    This   : Expression renames Result.all;
+      --                 begin
+      --                    This.Location  := Operation.Location;
+      --                    This.Operands (1) := List (List'First);
+      --                    This.Operands (2..This.Count) := Tail.Operands;
+      --                    return
+      --                    (  This'Unchecked_Access,
+      --                       Operation.Location & Link (List)
+      --                    );
+      --                 end;
+      --              end if;
+      --           end;
+      --        end if;
+      --     end;
       end if;
       declare
          Result : constant Arena_Ptr :=
@@ -820,6 +1600,7 @@ package body Parsers.Generic_Ada_Parser is
                   use Descriptors;
                   This : Node_Ptr renames List (List'First).Value;
                   Operation : constant Descriptor := Top (Context.all);
+                  Do_Keep   : Boolean := False;
                begin
                   if Operation.Class /= Stub then
                      declare -- Left prefix operation
@@ -827,31 +1608,37 @@ package body Parsers.Generic_Ada_Parser is
                         Prefix : constant Descriptor :=
                                           Get (Context.all, 1);
                      begin
-                        if Prefix.Class = Operator            and then
-                           Prefix.Operation.Operation = Allocator then
-                           Pop (Context.all);
-                           Replace
-                           (  Context.all,
-                              Descriptor'
-                              (  Class     => Operator,
-                                 Operation =>
-                                    (  Allocator_Subpool,
-                                       Prefix.Operation.Location
-                                    ),
-                                 Count     => 2,
-                                 Right     => Priority_Type'Last
-                           )  );
-                           Push
-                           (  Context.all,
-                              Descriptor'(Class => Switch)
-                           );
-                           Push (Context.all, Operation); -- Push back
-                           return
-                           (  This,
-                              (  Left.Location
-                              &  Right.Location
-                              &  Link (List)
-                           )  );
+                        if Prefix.Class = Operator then
+                           case Prefix.Operation.Operation is
+                              when Allocator =>
+                                 Pop (Context.all);
+                                 Replace
+                                 (  Context.all,
+                                    Descriptor'
+                                    (  Class     => Operator,
+                                       Operation =>
+                                          (  Allocator_Subpool,
+                                             Prefix.Operation.Location
+                                          ),
+                                       Count     => 2,
+                                       Right     => Priorities'Last
+                                 )  );
+                                 Push
+                                 (  Context.all,
+                                    Descriptor'(Class => Switch)
+                                 );
+                                 Push (Context.all, Operation); -- Push
+                                 return                         -- back
+                                 (  This,
+                                    (  Left.Location
+                                    &  Right.Location
+                                    &  Link (List)
+                                 )  );
+                              when Attribute =>
+                                 Do_Keep := True;
+                              when others =>
+                                 null;
+                           end case;
                         end if;
                      end;
                   end if;
@@ -877,7 +1664,11 @@ package body Parsers.Generic_Ada_Parser is
                               &  Link (List)
                            )  );
                      end case;
-                  elsif This.all not in For_Expression then
+                  elsif (  not Do_Keep
+                        and then
+                           This.all not in For_Expression
+                        )
+                  then
                      return -- (X)
                      (  This,
                         Left.Location & Right.Location & Link (List)
@@ -1120,7 +1911,7 @@ package body Parsers.Generic_Ada_Parser is
          if No_Strings and then Item.Value.all not in Identifier then
             Raise_Exception
             (  Parsers.Syntax_Error'Identity,
-               "Identifier is expected at " & Image (Item.Location)
+               Identifier_Expected & Image (Item.Location)
             );
          end if;
          Get_Blank (Context, Code);
@@ -1148,7 +1939,7 @@ package body Parsers.Generic_Ada_Parser is
                if List (1).Value.all not in Identifier then
                   Raise_Exception
                   (  Parsers.Syntax_Error'Identity,
-                     "Identifier is expected at " &
+                     Identifier_Expected &
                      Image (List (1).Location)
                   );
                end if;
@@ -1167,7 +1958,7 @@ package body Parsers.Generic_Ada_Parser is
              (  Context   : in out Ada_Expression;
                 Code      : in out Lexers.Lexer_Source_Type;
                 Argument  : out Tokens.Argument_Token;
-                Left      : Descriptors.Operation_Type;
+                Left      : Operation_Token;
                 Par       : Boolean
              )  is separate;
 
@@ -1805,6 +2596,24 @@ package body Parsers.Generic_Ada_Parser is
       return Pointer <= Last and then Line (Pointer) = ')';
    end Has_Bracket;
 
+   function Has_Range (Item : Tokens.Argument_Token)
+      return Boolean is
+   begin
+      if Is_Range (Item) then
+         return True;
+      elsif Item.Value.all in Expression then
+         declare
+            This : Expression renames Expression (Item.Value.all);
+         begin
+            return This.Operation = Left_Bracket and then
+                   This.Count = 2                and then
+                   Is_Range (This.Operands (1));
+         end;
+      else
+         return False;
+      end if;
+   end Has_Range;
+
    function Is_Class (Item : Tokens.Argument_Token) return Boolean is
       This : Node'Class renames Item.Value.all;
    begin
@@ -2389,25 +3198,25 @@ package body Parsers.Generic_Ada_Parser is
       use Strings_Edit;
       Index : Integer := Pointer;
 
-      procedure Put_Attribute is
-      begin
-         Put
-         (  Destination => Destination,
-            Pointer     => Index,
-            Item        => Item.Operands (Item.Operands'First)
-         );
-         Put (Destination, Index, "'(");
-         Put
-         (  Destination => Destination,
-            Pointer     => Index,
-            List        => Item.Operands
-                           (  Item.Operands'First + 1
-                           .. Item.Operands'Last
-                           ),
-            Delimiter   => ", "
-         );
-         Put (Destination, Index, ")");
-      end Put_Attribute;
+      --  procedure Put_Attribute is
+      --  begin
+      --     Put
+      --     (  Destination => Destination,
+      --        Pointer     => Index,
+      --        Item        => Item.Operands (Item.Operands'First)
+      --     );
+      --     Put (Destination, Index, "'(");
+      --     Put
+      --     (  Destination => Destination,
+      --        Pointer     => Index,
+      --        List        => Item.Operands
+      --                       (  Item.Operands'First + 1
+      --                       .. Item.Operands'Last
+      --                       ),
+      --        Delimiter   => ", "
+      --     );
+      --     Put (Destination, Index, ")");
+      --  end Put_Attribute;
    begin
       case Item.Operation is
          when Logical_And | Logical_Xor | Logical_Or | Concatenate |
@@ -2422,7 +3231,7 @@ package body Parsers.Generic_Ada_Parser is
                Delimiter   => ' ' & Image (Item.Operation) & ' '
             );
             Put (Destination, Index, ")");
-         when Ellipsis | Component =>
+         when Attribute | Ellipsis | Component =>
             Put
             (  Destination => Destination,
                Pointer     => Index,
@@ -2435,54 +3244,54 @@ package body Parsers.Generic_Ada_Parser is
          when Extend_Delta =>
             Put (Destination, Index, "with delta ");
             Put (Destination, Index, Item.Operands, ", ");
-         when Attribute =>
-            if Item.Operands'Length = 2 then
-               declare
-                  List   : Argument_List renames Item.Operands;
-                  Second : Node'Class renames
-                           List (List'Last).Value.all;
-               begin
-                  if Second in Expression'Class then
-                     declare
-                        This : Expression'Class renames
-                               Expression'Class (Second);
-                     begin
-                        if This.Operation = Left_index then
-                           Put
-                           (  Destination => Destination,
-                              Pointer     => Index,
-                              Item        => List (List'First)
-                           );
-                           Put (Destination, Index, "'");
-                           Put
-                           (  Destination => Destination,
-                              Pointer     => Index,
-                              Item        => List (List'Last)
-                           );
-                        else
-                           Put_Attribute;
-                        end if;
-                     end;
-                  elsif Second not in Composite'Class and then
-                        Second not in Literal'Class       then
-                     Put
-                     (  Destination => Destination,
-                        Pointer     => Index,
-                        Item        => List (List'First)
-                     );
-                     Put (Destination, Index, "'");
-                     Put
-                     (  Destination => Destination,
-                        Pointer     => Index,
-                        Item        => List (List'Last)
-                     );
-                  else
-                     Put_Attribute;
-                  end if;
-               end;
-            else
-               Put_Attribute;
-            end if;
+         --  when Attribute =>
+         --     if Item.Operands'Length = 2 then
+         --        declare
+         --           List   : Argument_List renames Item.Operands;
+         --           Second : Node'Class renames
+         --                    List (List'Last).Value.all;
+         --        begin
+         --           if Second in Expression'Class then
+         --              declare
+         --                 This : Expression'Class renames
+         --                        Expression'Class (Second);
+         --              begin
+         --                 if This.Operation = Left_index then
+         --                    Put
+         --                    (  Destination => Destination,
+         --                       Pointer     => Index,
+         --                       Item        => List (List'First)
+         --                    );
+         --                    Put (Destination, Index, "'");
+         --                    Put
+         --                    (  Destination => Destination,
+         --                       Pointer     => Index,
+         --                       Item        => List (List'Last)
+         --                    );
+         --                 else
+         --                    Put_Attribute;
+         --                 end if;
+         --              end;
+         --           elsif Second not in Composite'Class and then
+         --                 Second not in Literal'Class       then
+         --              Put
+         --              (  Destination => Destination,
+         --                 Pointer     => Index,
+         --                 Item        => List (List'First)
+         --              );
+         --              Put (Destination, Index, "'");
+         --              Put
+         --              (  Destination => Destination,
+         --                 Pointer     => Index,
+         --                 Item        => List (List'Last)
+         --              );
+         --           else
+         --              Put_Attribute;
+         --           end if;
+         --        end;
+         --     else
+         --        Put_Attribute;
+         --     end if;
          when Associate | Alternative | Member | Not_Member =>
             Put
             (  Destination => Destination,
@@ -3025,20 +3834,13 @@ package body Parsers.Generic_Ada_Parser is
          end if;
          Put (Destination, Index, Get_Numerator (Value));
          Put (Destination, Index, ".0");
-      elsif Is_One (Get_Denominator (Value)) then
-         Put
-         (  Destination => Destination,
-            Pointer     => Index,
-            Value       => Value,
-            Fraction    => Fraction
-         );
-      else
+      else -- The number must have a non-zero part after decimal point
          declare
             Shifted : constant Unbounded_Rational :=
                            abs Value * Half_Word (10) ** Fraction;
             Rounded : constant Unbounded_Integer := Round (Shifted);
          begin
-            if Rounded = Shifted then
+            if Rounded = Shifted then -- Exact decimal representation
                Put
                (  Destination => Destination,
                   Pointer     => Index,
@@ -3048,7 +3850,7 @@ package body Parsers.Generic_Ada_Parser is
                while Destination (Index - 1) = '0' loop
                   Index := Index - 1;
                end loop;
-            else
+            else -- Inexact, use a rational representation of
                if Is_Negative (Value) then
                   Put (Destination, Index, "-");
                end if;
@@ -3070,11 +3872,11 @@ package body Parsers.Generic_Ada_Parser is
    end Set_Constant_Folding;
 
    function Store
-            (  Context : access Ada_Expression'Class;
-               Value   : Unbounded_Unsigned
+            (  Pool  : access Root_Storage_Pool'Class;
+               Value : Unbounded_Unsigned
             )  return Half_Word_Array_Ptr is
       type Arena_Ptr is access Half_Word_Array;
-      for Arena_Ptr'Storage_Pool use Context.Pool.all;
+      for Arena_Ptr'Storage_Pool use Pool.all;
       Data : constant Arena_Ptr :=
                   new Half_Word_Array (1..Get_Length (Value));
    begin
@@ -3099,7 +3901,7 @@ package body Parsers.Generic_Ada_Parser is
             if Object.Value /= null then
                Object.Negative := Is_Negative (Object.Value.all);
                Object.Data := Store
-                              (  Context'Access,
+                              (  Context.Pool,
                                  Get_Mantissa (Object.Value.all)
                               );
                Free (Object.Value);
@@ -3128,12 +3930,12 @@ package body Parsers.Generic_Ada_Parser is
                Object.Negative := Is_Negative (Object.Value.all);
                Object.Numerator :=
                    Store
-                   (  Context'Access,
+                   (  Context.Pool,
                       Get_Numerator (Object.Value.all)
                    );
                Object.Denominator :=
                   Store
-                  (  Context'Access,
+                  (  Context.Pool,
                      Get_Denominator (Object.Value.all)
                   );
                Free (Object.Value);

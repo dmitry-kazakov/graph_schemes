@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser.                 Luebeck            --
 --        Get_For                                  Summer, 2025       --
 --  Separate body implementation                                      --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  18:15 04 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -30,7 +30,7 @@ separate (Parsers.Generic_Ada_Parser)
              (  Context  : in out Ada_Expression;
                 Code     : in out Lexers.Lexer_Source_Type;
                 Argument : out Tokens.Argument_Token;
-                Left     : Descriptors.Operation_Type;
+                Left     : Operation_Token;
                 Par      : Boolean
              )  is
    Where      : constant Location_Type := Link (Code);
@@ -141,7 +141,7 @@ begin
       if not Is_Identifier_Start (Symbol) then
          Raise_Exception
          (  Parsers.Syntax_Error'Identity,
-            "Identifier is expected at " & Image (Link (Code))
+            Identifier_Expected & Image (Link (Code))
          );
       end if;
       Get_Identifier
@@ -228,9 +228,9 @@ begin
          for Arena_Ptr'Storage_Pool use Context.Pool.all;
          Result : constant Arena_Ptr :=
                        new For_Expression
-                           (  Count,
-                              Options,
-                              For_Type
+                           (  Aspects_Count => Count,
+                              Options       => Options,
+                              Qualifier     => For_Type
                            );
          This   : For_Expression renames Result.all;
          Item   : Tokens.Arguments.Frame (1..2);

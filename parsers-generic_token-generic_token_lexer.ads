@@ -3,7 +3,7 @@
 --     Parsers.Generic_Token.                      Luebeck            --
 --        Generic_Token_Lexer                      Winter, 2004       --
 --  Interface                                                         --
---                                Last revision :  15:25 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --

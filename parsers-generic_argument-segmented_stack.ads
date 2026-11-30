@@ -4,7 +4,7 @@
 --        Segmented_Stack                          Winter, 2004       --
 --  Interface                                                         --
 --                                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -49,12 +49,20 @@ package Parsers.Generic_Argument.Segmented_Stack is
 -- Is_Empty -- Overrides Parsers.Generic_Argument...
 --
    function Is_Empty (Container : Stack) return Boolean;
-   pragma Inline (Is_Empty);
+--
+-- Get_Depth -- Get stack depth
+--
+--     Container - The stack
+--
+-- Returns :
+--
+--     The number of items on the stack available (above the last stub)
+--
+   function Get_Depth (Container : Stack) return Natural;
 --
 -- Mark -- Overrides Parsers.Generic_Argument...
 --
    procedure Mark (Container : in out Stack);
-   pragma Inline (Mark);
 --
 -- Pop -- Overrides Parsers.Generic_Argument...
 --
@@ -69,14 +77,17 @@ package Parsers.Generic_Argument.Segmented_Stack is
              (  Container : in out Stack;
                 Argument  : Argument_Type
              );
-   pragma Inline (Push);
 --
 -- Release -- Overrides Parsers.Generic_Argument...
 --
    procedure Release (Container : in out Stack);
-   pragma Inline (Release);
 
 private
+   pragma Inline (Is_Empty);
+   pragma Inline (Mark);
+   pragma Inline (Push);
+   pragma Inline (Release);
+
    type Index is new Integer;
    Default : Argument_Type;
 --

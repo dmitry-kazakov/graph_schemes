@@ -3,7 +3,7 @@
 --  Interface                                      Luebeck            --
 --                                                 Winter, 2002       --
 --                                                                    --
---                                Last revision :  10:05 22 Nov 2014  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -325,15 +325,15 @@ package Persistent.Data_Bank is
                Key     : Persistent_Key'Class
             )  return String is abstract;
 --
--- Get_Creation_Time -- The class of a persistent object
+-- Get_Creation_Time -- The persistent object creation time
 --
 --    Storage - The persistent storage (a pointer to)
 --    Key     - The key of the persistent object
 --
--- Implementation  returns  the  object's  class stored in Storage under
--- Key. Get_Creation_Time is allowed only within a transaction initiated
--- either   by   Seize_Read  or  Seize_Write.  It  may  raise  Use_Error
--- otherwise.
+-- Implementation  returns  the  creation  time  of the object stored in
+-- Storage  under  Key.  Get_Creation_Time  is  allowed  only  within  a
+-- transaction  initiated  either  by  Seize_Read or Seize_Write. It may
+-- raise Use_Error otherwise.
 --
 -- Returns :
 --
@@ -365,7 +365,8 @@ package Persistent.Data_Bank is
 -- which  describe  the  dependency  list  of the object being restored.
 -- Get_Data is allowed only within a  transaction  initiated  either  by
 -- Seize_Read or Seize_Write. The implementation is encouraged to  throw
--- Use_Error when called outside any transaction.
+-- Use_Error when called outside any transaction.  The parameter Data is
+-- not set if Is_Streamed returns True.
 --
 -- Exceptions :
 --
@@ -523,6 +524,19 @@ package Persistent.Data_Bank is
                Key     : Persistent_Key'Class
             )  return Boolean is abstract;
 --
+-- Is_Streamed -- If a stream interface is provided
+--
+--    Storage - The persistent storage
+--
+-- If a stream  interface is supported it  is used instead  of String to
+-- represent the object data. The default implementation returns False.
+--
+-- Returns :
+--
+--    True if the storage supports stream interface for object data
+--
+   function Is_Streamed (Storage : Data_Bank_Object) return Boolean;
+--
 -- Put -- A persistent object by key
 --
 --    Storage - The persistent storage
@@ -579,6 +593,37 @@ package Persistent.Data_Bank is
                 Parent  : Persistent_Key'Class
              )  is abstract;
 --
+-- Restore -- Restore a persistent object
+--
+--    Storage - The persistent storage (a pointer to)
+--    Key     - The object key
+--    Class   - The object class
+--    List    - The list of objects the restored object depends on
+--    Object  - The object
+--
+-- This procedure restores object by its key. It is not used Is_Streamed
+-- returns  False. The parameter Key specifies the object. The parameter
+-- Class specifies the object class. The  parameter  List  contains  the
+-- references  to  the objects the restored object depends on. The order
+-- of the objects in the list is same as one returned in  Get_Referents.
+-- The  parameter  Object  is the result. Seize_Read or Seize_Write. The
+-- implementation  is  encouraged to throw Use_Error when called outside
+-- any transaction. The default implementation propagates Use_Error.
+--
+-- Exceptions :
+--
+--    Data_Error - Inconsistent data base
+--    End_Error  - No such object
+--    Use_Error  - No transaction initiated (optional)
+--
+   procedure Restore
+             (  Storage : in out Data_Bank_Object;
+                Key     : Persistent_Key'Class;
+                Class   : String;
+                List    : Deposit_List;
+                Object  : out Deposit_Ptr
+             );
+--
 -- Roll_Back -- Roll back the changes
 --
 --    Storage - The persistent storage
@@ -618,12 +663,12 @@ package Persistent.Data_Bank is
 --  [ Name           - The name the object will have in the storage
 --    Parent ]       - The parent object of
 --    Class          - The object class
---    Data           - The object value (string representation)
+--    Data / Object  - The object value (string representation)
 --    Parameters     - Additional parameters
 --    Direct_Links   - The set of objects the catalogued one depends on
 --    Backward_Links - The set of backward links
 --
--- These  functions  are  used  to  write  a persistent object. They are
+-- These  functions are used to write  a new persistent object. They are
 -- called internally. The parameter  Name  specifies  the  name  of  the
 -- object  in  the  storage.  This  should  be  an unique name among the
 -- immediate  children  of  the  object specified by the key Parent. The
@@ -642,7 +687,8 @@ package Persistent.Data_Bank is
 -- dependency table according to Direct_Links and  Backward_Links.  Note
 -- that initially written object is not  referenced.  Store  is  allowed
 -- only  within  a  transaction  initiated  by Seize_Write. It may raise
--- Use_Error otherwise.
+-- Use_Error  otherwise.  If  Is_Streamed  returns True then the variant
+-- with Object parameter is used instead of Data.
 --
 -- Returns :
 --
@@ -666,12 +712,30 @@ package Persistent.Data_Bank is
             )  return Persistent_Key'Class is abstract;
    function Store
             (  Storage        : access Data_Bank_Object;
+               Name           : String;
+               Parent         : Persistent_Key'Class;
+               Class          : String;
+               Object         : Deposit'Class;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class;
+   function Store
+            (  Storage        : access Data_Bank_Object;
                Class          : String;
                Data           : String;
                Parameters     : String;
                Direct_Links   : Deposit_Set;
                Backward_Links : Deposit_Set
             )  return Persistent_Key'Class is abstract;
+   function Store
+            (  Storage        : access Data_Bank_Object;
+               Class          : String;
+               Object         : Deposit'Class;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class;
 --
 -- Unname -- A persistent objects in the data bank
 --
@@ -701,7 +765,7 @@ package Persistent.Data_Bank is
 --    Storage        - The persistent storage
 --    Key            - The object key
 --    Class          - The object class
---    Data           - The object data
+--    Data / Object  - The object data or object itself
 --    Parameters     - Additional parameters
 --    Direct_Links   - The set of objects the catalogued one depends on
 --    Backward_Links - The set of backward links
@@ -713,8 +777,10 @@ package Persistent.Data_Bank is
 -- links. It  is  normally  obtained  using  Object.Archived.Store.  The
 -- parameters Direct_Links and Backward_Links are same as in  Store.  An
 -- implementation usually updates Class and Data and corrects persistent
--- dependency  table.  Unname  is  allowed  only  within  a  transaction
--- initiated by Seize_Write. It may raise Use_Error otherwise.
+-- dependency  table.  Update  is  allowed  only  within  a  transaction
+-- initiated by  Seize_Write.  It  may  raise  Use_Error  otherwise.  If
+-- Is_Streamed  returns  True  then the variant with Object parameter is
+-- used instead of Data.
 --
 -- Exceptions :
 --
@@ -731,6 +797,15 @@ package Persistent.Data_Bank is
                 Direct_Links   : Deposit_Set;
                 Backward_Links : Deposit_Set
              )  is abstract;
+   procedure Update
+             (  Storage        : in out Data_Bank_Object;
+                Key            : Persistent_Key'Class;
+                Class          : String;
+                Object         : Deposit'Class;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set
+             );
 --
 -- Value -- String to key conversion
 --

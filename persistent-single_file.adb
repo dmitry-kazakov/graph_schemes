@@ -3,7 +3,7 @@
 --     Persistent.Single_File                      Luebeck            --
 --  Implementation                                 Autumn, 2014       --
 --                                                                    --
---                                Last revision :  10:09 24 May 2020  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -121,50 +121,7 @@ package body Persistent.Single_File is
       Result : Storage_Handle;
    begin
       Result := Ref (new Data_Base_Object);
-      declare
-         This : Data_Base_Object'Class renames
-                Data_Base_Object'Class (Ptr (Result).all);
-      begin
-         if Erase then
-            Open
-            (  Container => This.File,
-               Name      => File_Name,
-               Mode      => Create_Mode,
-               Hash_Size => Hash_Size,
-               Map_Size  => Map_Size
-            );
-            This.Pool :=
-               new Persistent_Pool (This.File'Unchecked_Access);
-            This.Map       := new ID_To_Object_Maps.B_Tree (This.Pool);
-            This.Links     := new ID_To_Object_Maps.B_Tree (This.Pool);
-            This.Directory := new Name_To_ID_Maps.B_Tree   (This.Pool);
-         else
-            Open
-            (  Container => This.File,
-               Name      => File_Name,
-               Mode      => Read_Write_Mode,
-               Hash_Size => Hash_Size,
-               Map_Size  => Map_Size
-            );
-            This.Pool :=
-               new Persistent_Pool (This.File'Unchecked_Access);
-            This.Map := new ID_To_Object_Maps.B_Tree (This.Pool);
-            ID_To_Object_Maps.Set_Root_Address
-            (  This.Map.all,
-               Get_Root_Index (This.Pool.all, Object_Index)
-            );
-            This.Links := new ID_To_Object_Maps.B_Tree (This.Pool);
-            ID_To_Object_Maps.Set_Root_Address
-            (  This.Links.all,
-               Get_Root_Index (This.Pool.all, Links_Index)
-            );
-            This.Directory := new Name_To_ID_Maps.B_Tree (This.Pool);
-            Name_To_ID_Maps.Set_Root_Address
-            (  This.Directory.all,
-               Get_Root_Index (This.Pool.all, Directory_Index)
-            );
-         end if;
-      end;
+      Initialize (Data_Base_Object'Class (Ptr (Result).all));
       return Result;
    end Create;
 
@@ -711,6 +668,55 @@ package body Persistent.Single_File is
       return False;
    end Has_Dependants;
 
+   procedure Initialize
+             (  Storage   : in out Data_Base_Object;
+                File_Name : String;
+                Erase     : Boolean  := False;
+                Hash_Size : Positive := 256;
+                Map_Size  : Positive := 100
+             )  is
+   begin
+      if Erase then
+         Open
+         (  Container => Storage.File,
+            Name      => File_Name,
+            Mode      => Create_Mode,
+            Hash_Size => Hash_Size,
+            Map_Size  => Map_Size
+         );
+         Storage.Pool :=
+            new Persistent_Pool (Storage.File'Unchecked_Access);
+         Storage.Map       := new ID_To_Object_Maps.B_Tree (Storage.Pool);
+         Storage.Links     := new ID_To_Object_Maps.B_Tree (Storage.Pool);
+         Storage.Directory := new Name_To_ID_Maps.B_Tree (Storage.Pool);
+      else
+         Open
+         (  Container => Storage.File,
+            Name      => File_Name,
+            Mode      => Read_Write_Mode,
+            Hash_Size => Hash_Size,
+            Map_Size  => Map_Size
+         );
+         Storage.Pool :=
+            new Persistent_Pool (Storage.File'Unchecked_Access);
+         Storage.Map := new ID_To_Object_Maps.B_Tree (Storage.Pool);
+         ID_To_Object_Maps.Set_Root_Address
+         (  Storage.Map.all,
+            Get_Root_Index (Storage.Pool.all, Object_Index)
+         );
+         Storage.Links := new ID_To_Object_Maps.B_Tree (Storage.Pool);
+         ID_To_Object_Maps.Set_Root_Address
+         (  Storage.Links.all,
+            Get_Root_Index (Storage.Pool.all, Links_Index)
+         );
+         Storage.Directory := new Name_To_ID_Maps.B_Tree (Storage.Pool);
+         Name_To_ID_Maps.Set_Root_Address
+         (  Storage.Directory.all,
+            Get_Root_Index (Storage.Pool.all, Directory_Index)
+         );
+      end if;
+   end Initialize;
+
    function Input
             (  Stream : access Root_Stream_Type'Class
             )  return Byte_Index is
@@ -790,6 +796,11 @@ package body Persistent.Single_File is
          Ptr (Storage).all in Data_Base_Object'Class
       );
    end Is_Single_File;
+
+   function Is_Streamed (Storage : Data_Base_Object) return Boolean is
+   begin
+      return True;
+   end Is_Streamed;
 
    function New_ID (Storage : access Data_Base_Object)
       return Object_ID is
@@ -968,6 +979,21 @@ package body Persistent.Single_File is
       );
    end Rename;
 
+   procedure Restore
+             (  Storage : in out Data_Base_Object;
+                Key     : Persistent_Key'Class;
+                Class   : String;
+                List    : Deposit_List;
+                Object  : out Deposit_Ptr
+             )  is
+      Stream     : aliased Input_Stream (Storage.Pool);
+      Item       : constant Object_Record := Get_Record (Storage, Key);
+      Parameters : Object_Parameters (Storage'Access, Item.ID);
+   begin
+      Open (Stream, Item.Data);
+      Create (Stream, Class, List, Parameters, Object);
+   end Restore;
+
    procedure Roll_Back (Storage : in out Data_Base_Object) is
    begin
       if Storage.Owner = Current_Task then
@@ -977,7 +1003,6 @@ package body Persistent.Single_File is
             Storage.Count   := 0;
             Storage.Owner   := Null_Task_ID;
             Storage.Sharing := Fully;
-
             Free (Storage.Directory);
             Free (Storage.Map);
             Free (Storage.Pool);
@@ -1058,11 +1083,45 @@ package body Persistent.Single_File is
       Output (Stream'Access, Object);
    end Set_Record;
 
+   function Store
+            (  Storage        : access Data_Base_Object;
+               Name           : String;
+               Parent         : Persistent_Key'Class;
+               Class          : String;
+               Data           : String;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class is
+   begin
+      Raise_Exception
+      (  Program_Error'Identity,
+         "Unexpected call to Store"
+      );
+      return Object_Key'(Persistent_Key with 0);
+   end Store;
+
+   function Store
+            (  Storage        : access Data_Base_Object;
+               Class          : String;
+               Data           : String;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class is
+   begin
+      Raise_Exception
+      (  Program_Error'Identity,
+         "Unexpected call to Store"
+      );
+      return Object_Key'(Persistent_Key with 0);
+   end Store;
+
    procedure Store
              (  Storage        : access Data_Base_Object;
                 ID             : Object_ID;
                 Class          : String;
-                Data           : String;
+                Data           : Deposit'Class;
                 Parameters     : String;
                 Direct_Links   : Deposit_Set;
                 Backward_Links : Deposit_Set;
@@ -1080,7 +1139,7 @@ package body Persistent.Single_File is
       Object.ID := ID;
       Object.Created := Clock;
          -- Data
-      Output (Stream'Access, Data);
+      Store (Stream, Data);
       Object.Data := Get_First (Stream);
       Close (Stream);
          -- Parameters
@@ -1128,7 +1187,7 @@ package body Persistent.Single_File is
                Name           : String;
                Parent         : Persistent_Key'Class;
                Class          : String;
-               Data           : String;
+               Data           : Deposit'Class;
                Parameters     : String;
                Direct_Links   : Deposit_Set;
                Backward_Links : Deposit_Set
@@ -1173,7 +1232,7 @@ package body Persistent.Single_File is
    function Store
             (  Storage        : access Data_Base_Object;
                Class          : String;
-               Data           : String;
+               Data           : Deposit'Class;
                Parameters     : String;
                Direct_Links   : Deposit_Set;
                Backward_Links : Deposit_Set
@@ -1225,6 +1284,22 @@ package body Persistent.Single_File is
                 Direct_Links   : Deposit_Set;
                 Backward_Links : Deposit_Set
              )  is
+   begin
+      Raise_Exception
+      (  Program_Error'Identity,
+         "Unexpected call to Update"
+      );
+   end Update;
+
+   procedure Update
+             (  Storage        : in out Data_Base_Object;
+                Key            : Persistent_Key'Class;
+                Class          : String;
+                Data           : Deposit'Class;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set
+             )  is
       Index : constant Byte_Index := Get_By_ID (Storage, Key);
 
       procedure Update (Object : in out Object_Record) is
@@ -1232,7 +1307,7 @@ package body Persistent.Single_File is
       begin
             -- Data
          Open (Stream, Object.Data);
-         Output (Stream'Access, Data);
+         Store (Stream, Data);
          Object.Data := Get_First (Stream);
          Close (Stream);
             -- Parameters

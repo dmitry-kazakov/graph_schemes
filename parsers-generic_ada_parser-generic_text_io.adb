@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser.                 Luebeck            --
 --        Generic_Text_IO                          Summer, 2025       --
 --  Implementation                                                    --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  22:38 06 Jul 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -391,7 +391,7 @@ package body Parsers.Generic_Ada_Parser.Generic_Text_IO is
                         );
                         Put_Line (Output, Prefix & "   )");
                      end if;
-                     if This.Count > 0 then
+                     if This.Aspects_Count > 0 then
                         Put_Line (Output, Prefix & "with ");
                         for Index in This.Aspects'Range loop
                            Put (Output, Prefix & "      ");

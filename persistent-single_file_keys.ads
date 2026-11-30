@@ -3,7 +3,7 @@
 --     Persistent.Single_File_Keys                 Luebeck            --
 --  Interface                                      Autumn, 2014       --
 --                                                                    --
---                                Last revision :  10:05 22 Nov 2014  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -66,6 +66,7 @@ package Persistent.Single_File_Keys is
       Name   : String (1..Length);
    end record;
    function "<" (Left, Right : Name_Token) return Boolean;
+   function Image (Value : Name_Token) return String;
 
    function Input
             (  Stream : access Root_Stream_Type'Class

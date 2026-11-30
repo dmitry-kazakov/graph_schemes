@@ -3,7 +3,7 @@
 --     Parsers.Generic_Ada_Parser.                 Luebeck            --
 --        Get_Simple_Name                          Summer, 2025       --
 --  Separate body implementation                                      --
---                                Last revision :  10:48 02 Jul 2026  --
+--                                Last revision :  19:20 03 Aug 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -42,7 +42,7 @@ begin
    if Pointer > Last then
       Raise_Exception
       (  Parsers.Syntax_Error'Identity,
-         "Identifier is expected at " & Image (Link (Code))
+         Identifier_Expected & Image (Link (Code))
       );
    end if;
    if Line (Pointer) = '"' then
@@ -57,7 +57,7 @@ begin
       if No_Strings then
          Raise_Exception
          (  Parsers.Syntax_Error'Identity,
-            "Identifier is expected at " & Image (Argument.Location)
+            Identifier_Expected & Image (Argument.Location)
          );
       elsif Locate
             (  Operators,
@@ -82,7 +82,7 @@ begin
          if not Is_Identifier_Start (Symbol) then
             Raise_Exception
             (  Parsers.Syntax_Error'Identity,
-               "Identifier is expected at " &
+               Identifier_Expected &
                Image (Link (Code))
             );
          end if;

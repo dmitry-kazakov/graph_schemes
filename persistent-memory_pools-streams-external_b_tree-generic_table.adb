@@ -3,7 +3,7 @@
 --     Persistent.Memory_Pools.Streams.            Luebeck            --
 --        External_B_Tree.Generic_Table            Autumn, 2014       --
 --  Implementation                                                    --
---                                Last revision :  18:00 18 Aug 2022  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -78,15 +78,15 @@ package body Persistent.Memory_Pools.Streams.External_B_Tree.
 
    procedure Finalize (Container : in out Table) is
       use Ada.Finalization;
-      procedure Free is
-         new Ada.Unchecked_Deallocation (B_Tree'Class, B_Tree_Ptr);
+      --  procedure Free is
+      --     new Ada.Unchecked_Deallocation (B_Tree'Class, B_Tree_Ptr);
    begin
-      if Is_Writable (Container.Pool.File.all) then
-         Erase (Container);
-         for Index in Key_Index'Range loop
-            Free (Container.Roots (Index));
-         end loop;
-      end if;
+      --  if Is_Writable (Container.Pool.File.all) then
+      --     Erase (Container);
+      --     for Index in Key_Index'Range loop
+      --        Free (Container.Roots (Index));
+      --     end loop;
+      --  end if;
       Finalize (Limited_Controlled (Container));
    end Finalize;
 

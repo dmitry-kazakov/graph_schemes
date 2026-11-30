@@ -3,7 +3,7 @@
 --     Unbounded_Unsigneds.Parallel                Luebeck            --
 --  Implementation                                 Winter, 2024       --
 --                                                                    --
---                                Last revision :  17:53 15 Jan 2025  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -96,7 +96,7 @@ package body Unbounded_Unsigneds.Parallel is
             Add (S1, H1);                               -- L1 + H1
             Set (S2, L2);
             Add (S2, H2);                               -- L2 + H2
-            if S1.Length > 0 and then S1.Length > 0 then
+            if S1.Length > 0 and then S2.Length > 0 then
                J_1.Left := S1.Value;                    -- S1
                J_1.Left_First := 1;
                J_1.Left_Last  := S1.Length;

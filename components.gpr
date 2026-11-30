@@ -3,6 +3,8 @@ with "tables.gpr";
 
 project Components is
 
+   for Languages use ("Ada", "C");
+
    type Object_Tracing_Mode is ("Off", "On");
    Object_Tracing : Object_Tracing_Mode := external ("Traced_objects", "Off");
 
@@ -43,7 +45,7 @@ project Components is
          for Languages use ("Ada", "C");
          Dir_List := Dir_List & "os/linux";
       when "OSX" =>
-         for Languages use ("Ada");
+         for Languages use ("Ada", "C");
          Dir_List := Dir_List & "os/pthreads";
       when "FreeBSD" =>
          for Languages use ("Ada");
@@ -451,7 +453,8 @@ project Components is
                          );
       when "OSX" | "FreeBSD" =>
          for Source_Files use
-            Files_List & (  "synchronization-pthreads.adb",
+            Files_List & (  "synchronization_pthreads.c",
+                            "synchronization-pthreads.adb",
                             "synchronization-pthreads.ads"
                          );
    end case;

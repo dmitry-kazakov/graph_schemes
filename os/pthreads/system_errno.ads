@@ -3,7 +3,7 @@
 --  Interface                                      Luebeck            --
 --                                                 Summer, 2018       --
 --                                                                    --
---                                Last revision :  01:09 01 Jul 2018  --
+--                                Last revision :  22:38 06 Jul 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -111,31 +111,65 @@ package System_Errno is
    EFTYPE          : constant :=  79;     -- Inappropriate file type or format
    EAUTH           : constant :=  80;     -- Authentication error
    ENEEDAUTH       : constant :=  81;     -- Need authenticator
-   EPWROFF         : constant :=  82;     -- Device power is off
-   EDEVERR         : constant :=  83;     -- Device error, e.g. paper out
-   EOVERFLOW       : constant :=  84;     -- Value too large to be stored in data type
-   EBADEXEC        : constant :=  85;     -- Bad executable
-   EBADARCH        : constant :=  86;     -- Bad CPU type in executable
-   ESHLIBVERS      : constant :=  87;     -- Shared library version mismatch
-   EBADMACHO       : constant :=  88;     -- Malformed Macho file
-   ECANCELED       : constant :=  89;     -- Operation canceled
-   EIDRM           : constant :=  90;     -- Identifier removed
-   ENOMSG          : constant :=  91;     -- No message of desired type
-   EILSEQ          : constant :=  92;     -- Illegal byte sequence
-   ENOATTR         : constant :=  93;     -- Attribute not found
-   EBADMSG         : constant :=  94;     -- Bad message
-   EMULTIHOP       : constant :=  95;     -- Reserved
-   ENODATA         : constant :=  96;     -- No message available on STREAM
-   ENOLINK         : constant :=  97;     -- Reserved
-   ENOSR           : constant :=  98;     -- No STREAM resources
-   ENOSTR          : constant :=  99;     -- Not a STREAM
-   EPROTO          : constant := 100;     -- Protocol error
-   ETIME           : constant := 101;     -- STREAM ioctl timeout
-   EOPNOTSUPP      : constant := 102;     -- Operation not supported on socket
-   ENOPOLICY       : constant := 103;     -- No such policy registered
-   ENOTRECOVERABLE : constant := 104;     -- State not recoverable
-   EOWNERDEAD      : constant := 105;     -- Previous owner died
-   EQFULL          : constant := 106;     -- Interface output queue is full
-   ELAST           : constant := 106;     -- Must be equal largest errno
+
+   type OS_Type is
+        (  Unknown_OS,
+           Windows_OS,
+           Linux_OS,
+           MacOS_OS,
+           FreeBSD_OS
+        );
+   pragma Convention (C, OS_Type);
+
+   OS : OS_Type;
+   pragma Import (C, OS, "os_type");
+
+   package MacOS is
+      EPWROFF         : constant :=  82;     -- Device power is off
+      EDEVERR         : constant :=  83;     -- Device error, e.g. paper out
+      EOVERFLOW       : constant :=  84;     -- Value too large to be stored in data type
+      EBADEXEC        : constant :=  85;     -- Bad executable
+      EBADARCH        : constant :=  86;     -- Bad CPU type in executable
+      ESHLIBVERS      : constant :=  87;     -- Shared library version mismatch
+      EBADMACHO       : constant :=  88;     -- Malformed Macho file
+      ECANCELED       : constant :=  89;     -- Operation canceled
+      EIDRM           : constant :=  90;     -- Identifier removed
+      ENOMSG          : constant :=  91;     -- No message of desired type
+      EILSEQ          : constant :=  92;     -- Illegal byte sequence
+      ENOATTR         : constant :=  93;     -- Attribute not found
+      EBADMSG         : constant :=  94;     -- Bad message
+      EMULTIHOP       : constant :=  95;     -- Reserved
+      ENODATA         : constant :=  96;     -- No message available on STREAM
+      ENOLINK         : constant :=  97;     -- Reserved
+      ENOSR           : constant :=  98;     -- No STREAM resources
+      ENOSTR          : constant :=  99;     -- Not a STREAM
+      EPROTO          : constant := 100;     -- Protocol error
+      ETIME           : constant := 101;     -- STREAM ioctl timeout
+      EOPNOTSUPP      : constant := 102;     -- Operation not supported on socket
+      ENOPOLICY       : constant := 103;     -- No such policy registered
+      ENOTRECOVERABLE : constant := 104;     -- State not recoverable
+      EOWNERDEAD      : constant := 105;     -- Previous owner died
+      EQFULL          : constant := 106;     -- Interface output queue is full
+      ELAST           : constant := 106;     -- Must be equal largest errno
+   end MacOS;
+
+   package FreeBSD is
+      EIDRM           : constant := 82;      -- Identifier removed
+      ENOMSG          : constant := 83;      -- No message of desired type
+      EOVERFLOW       : constant := 84;      -- Value too large to be stored in data type
+      ECANCELED       : constant := 85;      -- Operation canceled
+      EILSEQ          : constant := 86;      -- Illegal byte sequence
+      ENOATTR         : constant := 87;      -- Attribute not found
+      EDOOFUS         : constant := 88;      -- Programming error
+      EBADMSG         : constant := 89;      -- Bad message
+      EMULTIHOP       : constant := 90;      -- Multihop attempted
+      ENOLINK         : constant := 91;      -- Link has been severed
+      EPROTO          : constant := 92;      -- Protocol error
+      ENOTCAPABLE     : constant := 93;      -- Capabilities insufficient
+      ECAPMODE        : constant := 94;      -- Not permitted in capability mode
+      ENOTRECOVERABLE : constant := 95;      -- State not recoverable
+      EOWNERDEAD      : constant := 96;      -- Previous owner died
+      EINTEGRITY      : constant := 97;      -- Integrity check failed
+   end FreeBSD;
 
 end System_Errno;

@@ -3,7 +3,7 @@
 --  Implementation                                 Luebeck            --
 --                                                 Winter, 2020       --
 --                                                                    --
---                                Last revision :  08:25 05 May 2020  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -207,7 +207,7 @@ package body Generic_Bounded_Map is
          Index := -Offset;
          Insert
          (  Container => Container,
-            Index     => Offset,
+            Index     => Index,
             Key       => Key,
             Item      => Item,
             Override  => Override

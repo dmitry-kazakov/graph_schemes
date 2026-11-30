@@ -3,7 +3,7 @@
 --  Implementation                                 Luebeck            --
 --                                                 Winter, 2002       --
 --                                                                    --
---                                Last revision :  10:05 22 Nov 2014  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -26,6 +26,9 @@
 --____________________________________________________________________--
 
 with Ada.IO_Exceptions;  use Ada.IO_Exceptions;
+
+with Strings_Edit.Unbounded_String_Streams;
+use  Strings_Edit.Unbounded_String_Streams;
 
 package body Persistent.Data_Bank is
 
@@ -59,5 +62,97 @@ package body Persistent.Data_Bank is
    begin
       Seize_Write (Mutex.Storage.all);
    end Initialize;
+
+   function Is_Streamed (Storage : Data_Bank_Object) return Boolean is
+   begin
+      return False;
+   end Is_Streamed;
+
+   procedure Restore
+             (  Storage : in out Data_Bank_Object;
+                Key     : Persistent_Key'Class;
+                Class   : String;
+                List    : Deposit_List;
+                Object  : out Deposit_Ptr
+             )  is
+   begin
+      Raise_Exception
+      (  Use_Error'Identity,
+         "Restore is not implemented"
+      );
+   end Restore;
+
+   function Store
+            (  Storage        : access Data_Bank_Object;
+               Name           : String;
+               Parent         : Persistent_Key'Class;
+               Class          : String;
+               Object         : Deposit'Class;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class is
+      Stream : aliased Unbounded_String_Stream;
+   begin
+      Store (Stream, Object);
+      return Store
+             (  Storage        => Data_Bank_Object'Class
+                                  (  Storage.all
+                                  ) 'Access,
+                Name           => Name,
+                Parent         => Parent,
+                Class          => Class,
+                Data           => To_String (Stream.Data),
+                Parameters     => Parameters,
+                Direct_Links   => Direct_Links,
+                Backward_Links => Backward_Links
+            );
+   end Store;
+
+   function Store
+            (  Storage        : access Data_Bank_Object;
+               Class          : String;
+               Object         : Deposit'Class;
+               Parameters     : String;
+               Direct_Links   : Deposit_Set;
+               Backward_Links : Deposit_Set
+            )  return Persistent_Key'Class is
+      Stream : aliased Unbounded_String_Stream;
+   begin
+      Store (Stream, Object);
+      return Store
+             (  Storage        => Data_Bank_Object'Class
+                                  (  Storage.all
+                                  ) 'Access,
+                Class          => Class,
+                Data           => To_String (Stream.Data),
+                Parameters     => Parameters,
+                Direct_Links   => Direct_Links,
+                Backward_Links => Backward_Links
+            );
+   end Store;
+
+   procedure Update
+             (  Storage        : in out Data_Bank_Object;
+                Key            : Persistent_Key'Class;
+                Class          : String;
+                Object         : Deposit'Class;
+                Parameters     : String;
+                Direct_Links   : Deposit_Set;
+                Backward_Links : Deposit_Set
+             )  is
+      Stream : aliased Unbounded_String_Stream;
+   begin
+      Store (Stream, Object);
+      Update
+      (  Storage        => Data_Bank_Object'Class (Storage),
+         Key            => Key,
+         Class          => Class,
+         Data           => To_String (Stream.Data),
+         Parameters     => Parameters,
+         Direct_Links   => Direct_Links,
+         Backward_Links => Backward_Links
+     );
+   end Update;
 
 end Persistent.Data_Bank;

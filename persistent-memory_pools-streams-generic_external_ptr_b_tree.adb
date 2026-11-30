@@ -3,7 +3,7 @@
 --     Persistent.Memory_Pools.Streams.            Luebeck            --
 --        Generic_External_Ptr_B_Tree              Autumn, 2014       --
 --  Implementation                                                    --
---                                Last revision :  18:00 18 Aug 2022  --
+--                                Last revision :  10:25 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -26,16 +26,16 @@
 --____________________________________________________________________--
 
 with Ada.IO_Exceptions;  use Ada.IO_Exceptions;
-with Ada.Tags;           use Ada.Tags;
-
-with Persistent.Blocking_Files.Text_IO;
-use  Persistent.Blocking_Files.Text_IO;
+--  with Ada.Tags;           use Ada.Tags;
+--
+--  with Persistent.Blocking_Files.Text_IO;
+--  use  Persistent.Blocking_Files.Text_IO;
 
 with Persistent.Memory_Pools.Streams;
 use  Persistent.Memory_Pools.Streams;
 
-with Persistent.Memory_Pools.Dump;
-use  Persistent.Memory_Pools.Dump;
+--  with Persistent.Memory_Pools.Dump;
+--  use  Persistent.Memory_Pools.Dump;
 
 --  with Ada.Text_IO,
 --       Strings_Edit.Integers,
@@ -44,8 +44,8 @@ use  Persistent.Memory_Pools.Dump;
 package body Persistent.Memory_Pools.Streams.
              Generic_External_Ptr_B_Tree is
 
-   Left_Half     : constant Positive := (Width + 1) / 2 - 1;
-   Right_Half    : constant Positive := Width - Left_Half;
+   Left_Half  : constant Positive := (Width + 1) / 2 - 1;
+   Right_Half : constant Positive := Width - Left_Half;
 
    type Byte_Index_Array is array (Positive range <>) of Byte_Index;
 
@@ -193,76 +193,76 @@ package body Persistent.Memory_Pools.Streams.
       Put (Block, To_Value (No), Pointer);
    end Set_Pointer;
 
---     procedure Dump
---               (  Pool   : B_Tree'Class;
---                  Node   : Byte_Index;
---                  Prefix : String := ""
---               )  is
---        use Ada.Text_IO;
---        use Strings_Edit.Integers;
---        use Persistent.Blocking_Files.Text_IO;
---        Length : Natural;
---        Child  : Byte_Index;
---     begin
---        Put (Prefix);
---        Put ("at ");
---        Put (Image (Node));
---        declare
---           Block : Block_Type renames Load (Pool.Pool.File, Node).all;
---        begin
---           Length := Get_Length (Block);
---           if Get_Parent_Address (Block) /= 0 then
---              Put (" [");
---              Put (Image (Get_Parent_Address (Block)));
---              Put ("|");
---              Put (Image (Get_Parent_Index (Block)));
---              Put ("]");
---           end if;
---        end;
---        Put (":");
---        declare
---           Key : Byte_Index;
---        begin
---           for Index in 1..Length loop
---              declare
---                 Block : Block_Type renames
---                         Load (Pool.Pool.File, Node).all;
---              begin
---                 Child := Get_Child (Block, Index);
---                 if Child = 0 then
---                    Put (" .");
---                 else
---                    Put (' ' & Image (Child));
---                 end if;
---                 Put (" /");
---                 Key := Get_Key (Block, Index);
---              end;
---              Put (Image (Get_Key (Pool, Key)));
---              Put ("\");
---           end loop;
---           declare
---              Block : Block_Type renames Load (Pool.Pool.File, Node).all;
---           begin
---              Child := Get_Child (Block, Length + 1);
---              if Child = 0 then
---                 Put (" .");
---              else
---                 Put (' ' & Image (Child));
---              end if;
---           end;
---        end;
---        New_Line;
---        for Index in 1..Length + 1 loop
---           declare
---              Block : Block_Type renames Load (Pool.Pool.File, Node).all;
---           begin
---              Child := Get_Child (Block, Index);
---           end;
---           if Child /= 0 then
---              Dump (Pool, Child, "  " & Prefix & Image (Index) & ".");
---           end if;
---        end loop;
---     end Dump;
+   --  procedure Dump
+   --            (  Pool   : B_Tree'Class;
+   --               Node   : Byte_Index;
+   --               Prefix : String := ""
+   --            )  is
+   --     use Ada.Text_IO;
+   --     use Strings_Edit.Integers;
+   --     use Persistent.Blocking_Files.Text_IO;
+   --     Length : Natural;
+   --     Child  : Byte_Index;
+   --  begin
+   --     Put (Prefix);
+   --     Put ("at ");
+   --     Put (Image (Node));
+   --     declare
+   --        Block : Block_Type renames Load (Pool.Pool.File, Node).all;
+   --     begin
+   --        Length := Get_Length (Block);
+   --        if Get_Parent_Address (Block) /= 0 then
+   --           Put (" [");
+   --           Put (Image (Get_Parent_Address (Block)));
+   --           Put ("|");
+   --           Put (Image (Get_Parent_Index (Block)));
+   --           Put ("]");
+   --        end if;
+   --     end;
+   --     Put (":");
+   --     declare
+   --        Key : Byte_Index;
+   --     begin
+   --        for Index in 1..Length loop
+   --           declare
+   --              Block : Block_Type renames
+   --                      Load (Pool.Pool.File, Node).all;
+   --           begin
+   --              Child := Get_Child (Block, Index);
+   --              if Child = 0 then
+   --                 Put (" .");
+   --              else
+   --                 Put (' ' & Image (Child));
+   --              end if;
+   --              Put (" /");
+   --              Key := Get_Key (Block, Index);
+   --           end;
+   --           Put (Image (Get_Key (Pool, Key)));
+   --           Put ("\");
+   --        end loop;
+   --        declare
+   --           Block : Block_Type renames Load (Pool.Pool.File, Node).all;
+   --        begin
+   --           Child := Get_Child (Block, Length + 1);
+   --           if Child = 0 then
+   --              Put (" .");
+   --           else
+   --              Put (' ' & Image (Child));
+   --           end if;
+   --        end;
+   --     end;
+   --     New_Line;
+   --     for Index in 1..Length + 1 loop
+   --        declare
+   --           Block : Block_Type renames Load (Pool.Pool.File, Node).all;
+   --        begin
+   --           Child := Get_Child (Block, Index);
+   --        end;
+   --        if Child /= 0 then
+   --           Dump (Pool, Child, "  " & Prefix & Image (Index) & ".");
+   --        end if;
+   --     end loop;
+   --  end Dump;
 
    procedure Set_Parent
              (  File      : access Persistent_Array'Class;
@@ -514,9 +514,9 @@ package body Persistent.Memory_Pools.Streams.
 --              (  GNAT.Most_Recent_Exception.Occurrence
 --           )  );
 --        end if;
-      if Is_Writable (Container.Pool.File.all) then
-         Erase (Container);
-      end if;
+      --  if Is_Writable (Container.Pool.File.all) then
+      --     Erase (Container);
+      --  end if;
       Finalize (Limited_Controlled (Container));
    end Finalize;
 
@@ -2300,7 +2300,7 @@ package body Persistent.Memory_Pools.Streams.
                 Enlarge   : Boolean := False
              )  is
       Key_Index : constant Byte_Index :=
-                  New_Key (Container.Pool, Key);
+                           New_Key (Container.Pool, Key);
    begin
       Update
       (  Container,
@@ -2316,6 +2316,7 @@ package body Persistent.Memory_Pools.Streams.
          if Key_Index /= 0 then
             Unchecked_Deallocate (Container.Pool.all, Key_Index);
          end if;
+         raise;
    end Update;
 
 end Persistent.Memory_Pools.Streams.Generic_External_Ptr_B_Tree;

@@ -3,7 +3,7 @@
 --      Persistent.Data_Bank.Mutexes               Luebeck            --
 --  Interface                                      Winter, 2009       --
 --                                                                    --
---                                Last revision :  22:28 15 Feb 2009  --
+--                                Last revision :  21:52 29 Nov 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -27,5 +27,5 @@
 
 package Persistent.Data_Bank.Mutexes is
    type Mutex is null record;
-   type Holder (esource : access Mutex) is limited null record;
+   type Holder (Resource : access Mutex) is limited null record;
 end Persistent.Data_Bank.Mutexes;
