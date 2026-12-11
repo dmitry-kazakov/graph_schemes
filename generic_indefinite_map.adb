@@ -3,7 +3,7 @@
 --  Implementation                                 Luebeck            --
 --                                                 Spring, 2012       --
 --                                                                    --
---                                Last revision :  22:41 09 Mar 2020  --
+--                                Last revision :  11:20 10 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -246,6 +246,7 @@ package body Generic_Indefinite_Map is
          if Container.Object.Use_Count > 0 then
             Container.Object.Use_Count :=
                Container.Object.Use_Count - 1;
+            Container.Object := null;
          else
             declare
                Vector : Token_Array renames Container.Object.Vector.all;

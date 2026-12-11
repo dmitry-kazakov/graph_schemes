@@ -3,7 +3,7 @@
 --     Object.Handle.Generic_Set                   Luebeck            --
 --  Implementation                                 Autumn, 2004       --
 --                                                                    --
---                                Last revision :  20:41 21 Jul 2017  --
+--                                Last revision :  11:20 10 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -218,8 +218,9 @@ package body Object.Handle.Generic_Set is
          if Container.Object.Use_Count > 0 then
             Container.Object.Use_Count :=
                Container.Object.Use_Count - 1;
+            Container.Object := null;
          else
-            if Container.Object /= null then
+            if Container.Object.Vector /= null then
                declare
                   Vector : Object_Array renames
                               Container.Object.Vector.all;

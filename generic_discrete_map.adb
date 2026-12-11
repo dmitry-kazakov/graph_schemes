@@ -3,7 +3,7 @@
 --  Implementation                                 Luebeck            --
 --                                                 Spring, 2012       --
 --                                                                    --
---                                Last revision :  10:09 24 May 2020  --
+--                                Last revision :  11:20 10 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -164,11 +164,6 @@ package body Generic_Discrete_Map is
    begin
       Erase (Container.Ranges);
    end Erase;
-
-   procedure Finalize (Container : in out Map) is
-   begin
-      Finalize (Container.Ranges);
-   end Finalize;
 
    function Find (Container : Map; Key : Key_Type) return Integer is
       Map   : Range_Maps.Map renames Container.Ranges;

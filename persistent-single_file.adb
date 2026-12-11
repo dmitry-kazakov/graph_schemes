@@ -3,7 +3,7 @@
 --     Persistent.Single_File                      Luebeck            --
 --  Implementation                                 Autumn, 2014       --
 --                                                                    --
---                                Last revision :  10:25 29 Nov 2026  --
+--                                Last revision :  11:20 10 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -121,7 +121,13 @@ package body Persistent.Single_File is
       Result : Storage_Handle;
    begin
       Result := Ref (new Data_Base_Object);
-      Initialize (Data_Base_Object'Class (Ptr (Result).all));
+      Initialize
+      (  Data_Base_Object'Class (Ptr (Result).all),
+         File_Name,
+         Erase,
+         Hash_Size,
+         Map_Size
+      );
       return Result;
    end Create;
 

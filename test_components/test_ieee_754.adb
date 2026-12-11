@@ -3,7 +3,7 @@
 --  Test                                           Luebeck            --
 --                                                 Summer, 2008       --
 --                                                                    --
---                                Last revision :  17:53 15 Jan 2025  --
+--                                Last revision :  16:30 10 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -767,10 +767,17 @@ begin
          X : IEEE_754.Integer_128;
       begin
          X := Integer_128_Last - Value ("-1");
-         Raise_Exception
-         (  Data_Error'Identity,
-            "Overflow check error"
-         );
+         if Is_Zero (X) then
+            Raise_Exception
+            (  Data_Error'Identity,
+               "Overflow error"
+            );
+         else
+            Raise_Exception
+            (  Data_Error'Identity,
+               "Overflow check error"
+            );
+         end if;
       exception
          when Constraint_Error =>
             null;
@@ -779,10 +786,17 @@ begin
          X : IEEE_754.Integer_128;
       begin
          X := Integer_128_First - Value ("1");
-         Raise_Exception
-         (  Data_Error'Identity,
-            "Overflow check error"
-         );
+         if Is_Zero (X) then
+            Raise_Exception
+            (  Data_Error'Identity,
+               "Underflow error"
+            );
+         else
+            Raise_Exception
+            (  Data_Error'Identity,
+               "Overflow check error"
+            );
+         end if;
       exception
          when Constraint_Error =>
             null;

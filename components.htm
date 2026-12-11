@@ -12,7 +12,7 @@
 <BODY bgcolor="#FFFFFF" link="#0000FF" vlink="#800080">
 <P align="center">
 <BIG><BIG><BIG><b>SIMPLE COMPONENTS</b></BIG></BIG><br>
-<EM>version 4.83</EM><BR>
+<EM>version 4.84</EM><BR>
 by Dmitry A. Kazakov</BIG><BR>
 (<A HREF="mailto:mailbox@dmitry-kazakov.de">mailbox@dmitry-kazakov.de</A>)<br>
 <a href="http://www.dmitry-kazakov.de"><img border="0" src="home.jpg" alt="[Home]" width="40" height="40"></a></p>
@@ -303,11 +303,11 @@ MAX! client implementation</a></td>
 		<td style="border-top-style: none; border-top-width: medium; border-bottom-style: solid; border-bottom-width: 1px" colspan="2">Source distribution (any platform)</td>
 		<td style="border-top-style: none; border-top-width: medium; border-bottom-style: solid; border-bottom-width: 1px">&nbsp;</td>
 		<td style="border-top-style: none; border-top-width: medium; border-bottom-style: solid; border-bottom-width: 1px" colspan="2">
-		<a href="http://www.dmitry-kazakov.de/ada/components_4_83.tgz">components_4_83.tgz</a>
+		<a href="http://www.dmitry-kazakov.de/ada/components_4_84.tgz">components_4_84.tgz</a>
 		(<b>tar</b> + <b>gzip</b>, Windows users may use WinZip)</td>
 		<td>&nbsp;</td>
 		<td align="center" colspan="4">
-		<a href="http://www.dmitry-kazakov.de/ada/components_4_83.tgz">
+		<a href="http://www.dmitry-kazakov.de/ada/components_4_84.tgz">
 <img src="download.jpg" align=middle alt="[Download]" width="29" height="29"></a></td>
 	</tr>
 </table>
@@ -76169,7 +76169,17 @@ The following versions were tested with the compilers:</i>
 	<li><i>GtkAda 3.14.15</i></li>
 	<li><i>GtkAda April 5, 2022 (GTK 3.24.33)</i></li>
 </ul>
-<P>Changes (30 November 2026) to the version 4.81:</p>
+<P>Changes (11 December 2026) to the version 4.83:</p>
+<ul>
+	<li>Bug fix in finalization of generic maps. The implementation changed to 
+	sustain repeated finalization;</li>
+	<li>Bug fix in
+	<span style="white-space: pre-wrap; display: block; width: 98vw;">
+	Persistent.Single_File.Create;</span></li>
+	<li>ELV/e-Q3<span style="white-space: pre-wrap; display: block; width: 98vw;"> 
+	MAX! protocol is relaxed to accept broken Base64 padding in server replies.</span></li>
+</ul>
+<P>Changes (30 November 2026) to the version 4.82:</p>
 <ul>
 	<li>Stream interface was added to persistent objects to allow bulk 
 	operations. The affected packages are Object.Archived and 

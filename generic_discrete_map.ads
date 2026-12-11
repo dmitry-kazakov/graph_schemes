@@ -3,7 +3,7 @@
 --  Interface                                      Luebeck            --
 --                                                 Spring, 2012       --
 --                                                                    --
---                                Last revision :  10:09 24 May 2020  --
+--                                Last revision :  11:20 10 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -115,15 +115,6 @@ package Generic_Discrete_Map is
 --    Container - The map
 --
    procedure Erase (Container : in out Map);
---
--- Finalize -- Destructor
---
---    Container - The map
---
--- When  finalized  the  use  count  is  decreased.  Only  if it becomes
--- negative, the set is finally removed.
---
-   procedure Finalize (Container : in out Map);
 --
 -- Find -- Find an element or a range in the set
 --

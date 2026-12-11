@@ -3,7 +3,7 @@
 --  Implementation                                 Luebeck            --
 --                                                 Spring, 2002       --
 --                                                                    --
---                                Last revision :  11:58 28 Mar 2025  --
+--                                Last revision :  11:20 10 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -208,6 +208,7 @@ package body Generic_Set is
          if Container.Object.Use_Count > 0 then
             Container.Object.Use_Count :=
                Container.Object.Use_Count - 1;
+            Container.Object := null;
          else
             Delete (Container.Object.Vector);
             Delete (Container.Object);

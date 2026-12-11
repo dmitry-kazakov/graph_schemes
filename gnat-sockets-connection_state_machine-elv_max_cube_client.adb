@@ -3,7 +3,7 @@
 --     GNAT.Sockets.Connection_State_Machine.      Luebeck            --
 --     ELV_MAX_Cube_Client                         Summer, 2015       --
 --  Implementation                                                    --
---                                Last revision :  13:32 28 Jan 2022  --
+--                                Last revision :  17:13 04 Dec 2026  --
 --                                                                    --
 --  This  library  is  free software; you can redistribute it and/or  --
 --  modify it under the terms of the GNU General Public  License  as  --
@@ -2051,7 +2051,7 @@ package body GNAT.Sockets.Connection_State_Machine.
       Get_Comma (Line, Pointer);
       declare
          Data    : constant String :=
-                   From_Base64 (Line (Pointer..Line'Last));
+                   From_Base64 (Line (Pointer..Line'Last), True);
          Pointer : Integer := Data'First;
          Kind_Of : Device_Type;
          Address : RF_Address;
@@ -2618,7 +2618,7 @@ package body GNAT.Sockets.Connection_State_Machine.
              (  Client : in out ELV_MAX_Cube_Client'Class;
                 Line   : String
              )  is
-      Data        : constant String := From_Base64 (Line);
+      Data        : constant String := From_Base64 (Line, True);
       Pointer     : Integer := Data'First;
       Length      : Integer := 0;
       RF_Index    : Integer;
@@ -3052,7 +3052,7 @@ package body GNAT.Sockets.Connection_State_Machine.
       Get_Comma (Line, Pointer);
       declare
          Data : constant String :=
-                         From_Base64 (Line (Pointer..Line'Last));
+                         From_Base64 (Line (Pointer..Line'Last), True);
       begin
          if I + 1 < J then -- Accumulating responses
             if I = 0 then  -- The first in the sequence
@@ -3129,7 +3129,7 @@ package body GNAT.Sockets.Connection_State_Machine.
              (  Client : in out ELV_MAX_Cube_Client'Class;
                 Line   : String
              )  is
-      Data    : constant String := From_Base64 (Line);
+      Data    : constant String := From_Base64 (Line, True);
       Pointer : Integer := Data'First;
       Kind_Of : Device_Type;
       Address : RF_Address;
